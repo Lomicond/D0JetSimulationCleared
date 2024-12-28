@@ -1,10 +1,10 @@
 #ifndef StHIOverlayAngularities_h
 #define StHIOverlayAngularities_h
 
-#include "StJetFrameworkPicoBase.h"
+////#include "StJetFrameworkPicoBase.h"
 
 #include "StEmcUtil/geometry/StEmcGeom.h"
-
+////#include "StEmcUtil/projection/StEmcPosition.h"
 #include "TLorentzVector.h"
 #include "TString.h"
 #include "TTree.h"
@@ -22,8 +22,13 @@
 // old file kept
 #include "StPicoConstants.h"
 
+// some includes
+#include "StMaker.h"
+#include "StRoot/StPicoEvent/StPicoEvent.h"
+#include <set>
+
 class StFJWrapper;
-class StJetFrameworkPicoBase;
+////class StJetFrameworkPicoBase;
 
 // ROOT classes
 class StJet;
@@ -42,22 +47,307 @@ class StPicoDstMaker;
 class StPicoEvent;
 class StPicoTrack;
 class StRefMultCorr;
+////class StEventPlaneMaker;
+class StEmcPosition2;
+////class StEmcPosition;
+class StPicoBTowHit;
 
 // jet-framework classes
-class StCentMaker;
-class StJetMakerTask;
+////class StCentMaker;
+////class StJetMakerTask;
 
 class StJet;
-class StRho;
-class StRhoParameter;
+////class StRho;
+////class StRhoParameter;
 
 class StEmcADCtoEMaker;
 class StBemcTables;
 
-class StHIOverlayAngularities : public StJetFrameworkPicoBase
+// ROOT classes
+class TClonesArray;
+class TF1;
+class TH1;
+class TH1F;
+class TH2;
+class TH2F;
+class TH3;
+class THnSparse;
+class TString;
+
+
+
+////class StHIOverlayAngularities : public StJetFrameworkPicoBase
+class StHIOverlayAngularities : public StMaker
 {
+
+//----------
+
+    // debug flags for specifics
+    enum fDebugFlagEnum_t {
+      kDebugNothing, // don't want lowest elements to be used
+      kDebugFillJets = 11,
+      kDebugMixedEvents = 12,
+      kDebugEmcTrigger = 13
+      //kDebugGeneralEvt,
+      //kDebugCentrality,
+      //kDebugEventPlaneCalc
+    };
+
+    // debug flags for tower lists
+    enum fBadTowerListsEnum_t {
+      kAltBadTow, 
+      kBadTow1,
+      kBadTow2,
+      kBadTow3,
+      kBadTow4,
+      kBadTow5
+    };
+
+    // bad run list type enumerator
+    enum fBadRunListsEnum_t {
+      fBadRuns,
+      fBadRuns_w_missing_HT,
+      fBadRuns_wo_missing_HT
+    };
+
+    // efficiency type enumerator
+    enum fEfficiencyTypeEnum_t {
+      kNormalPtEtaBased, 
+      kPtBased, 
+      kEtaBased,
+      kHeaderArray
+    };
+
+    // jet type enumerator
+    enum EJetType_t {
+      kFullJet,
+      kChargedJet,
+      kNeutralJet
+    };
+
+    // jet algorithm enumerator
+    enum EJetAlgo_t {
+      kt_algorithm                    = 0,
+      antikt_algorithm                = 1,
+      cambridge_algorithm             = 2,
+      genkt_algorithm                 = 3,
+      cambridge_for_passive_algorithm = 11,
+      genkt_for_passive_algorithm     = 13,
+      plugin_algorithm                = 99,
+      undefined_jet_algorithm         = 999
+    };
+
+    // jet recombination scheme enumerator
+    enum ERecoScheme_t {
+      E_scheme        = 0,
+      pt_scheme       = 1,
+      pt2_scheme      = 2,
+      Et_scheme       = 3,
+      Et2_scheme      = 4,
+      BIpt_scheme     = 5,
+      BIpt2_scheme    = 6,
+      WTA_pt_scheme   = 7,
+      WTA_modp_scheme = 8,
+      external_scheme = 99
+    };
+
+    // jet hadronic correction type enumerator
+    enum EHadCorrType_t {
+      kLastMatchedTrack,
+      kHighestEMatchedTrack,
+      kAllMatchedTracks
+    };
+
+    // event plane track weight type enumerator
+    enum EPtrackWeightTypeEnum {
+      kNoWeight,
+      kPtLinearWeight,
+      kPtLinear2Const5Weight
+    };
+
+    // run flags for specifics - update this as needed: TODO
+    enum fRunFlagEnum {
+      Run11_pp500, // 500
+      Run12_pp200, 
+      Run12_pp500, // 500
+      Run13_pp510, // 500
+      Run14_AuAu200, Run14_AuAu200_MB,
+      Run15_pp200,
+      Run16_AuAu200,
+      Run17_pp510  // 500
+    };
+
+    // trigger flags
+    enum fEmcTriggerFlagEnum {
+      kAny,
+      kIsHT0, kIsHT1, kIsHT2, kIsHT3,
+      kIsJP0, kIsJP1, kIsJP2
+    };
+
+    // MB flags for specifics
+    enum fMBFlagEnum {
+      kRun14main = 0,
+      kRun16main = 1,
+      kVPDMB     = 2,
+      kVPDMB5    = 3,
+      kVPDMB10   = 4,
+      kVPDMB30   = 5,
+      kVPDMB100  = 6,
+      kVPDMBnovtx= 7,
+      kRun12main = 8,
+      kRun12alt  = 9
+    };
+
+    // trigger type used to run specific part of analysis
+    enum fTriggerEventTypeEnum {
+      kTriggerANY = 0,
+      kTriggerMB  = 1, // corresponding to specific MB selection
+      kTriggerHT  = 2, // corresponding to specific HT selection
+      kTriggerJP  = 3, // corresponding to specific JP selection
+      kTriggerMB30HT2HT3 = 4, // corresponding to selection used in some QA: MB30 || HT2 || HT3
+      kTriggerMBHT2HT3 = 5    // corresponding to selection used in some QA: MB || HT2 || HT3  (for pp analysis where it lacks much MB30)
+    };
+
+    // Centrality Interfaces:
+    //getRefMult3Corr();           // For refmult3
+    //getTofTrayMultCorr();        // For TOF tray multiplicity
+    //getgRefMultCorr();           // For grefmult //Run14 AuAu200GeV
+    //getgRefMultCorr_P16id();     // For grefmult //Run14 AuAu200GeV, P16id
+    //getgRefMultCorr_P17id_VpdMB30();        // For grefmult //Run14 AuAu200GeV, P17id for VPDMB-30; |vz| < 30
+    //getgRefMultCorr_P18ih_VpdMB30();        // For grefmult //Run14 AuAu200GeV, P18ih for VPDMB-30; |vz| < 30 (new - June10, 2019)
+    //getgRefMultCorr_P18ih_VpdMB30_AllLumi();// For grefmult //Run14 AuAu200GeV, P18ih for VPDMB-30; |vz| < 30 (new - Aug15, 2019), all luminosities def
+    //getgRefMultCorr_VpdMB30();   // for VPDMB-30; |vz| < 30
+    //getgRefMultCorr_VpdMBnoVtx();// for VPDMB-noVtx; |vz| < 100
+    // centrality enum
+    enum fCentralityDefEnum {
+      krefmult, krefmult2, krefmult3,
+      kgrefmult, kgrefmult_P16id, kgrefmult_VpdMBnoVtx, kgrefmult_VpdMB30,
+      kgrefmult_P17id_VpdMB30, kgrefmult_P18ih_VpdMB30, kgrefmult_P18ih_VpdMB30_AllLumi    
+    };    
+
+    // centrality bin range
+    enum fCentralityBinEnum {
+      kCent010, kCent020,
+      kCent1020, kCent1030, kCent1040,
+      kCent2030, kCent2040, kCent2050, kCent2060,
+      kCent3050, kCent3060,
+      kCent4060, kCent4070, kCent4080,
+      kCent5080,
+      kCent6080
+    };
+
+    // enumerator for TPC event plane method
+    enum fTPCEPmethodEnum {
+      kRemoveNothing,
+      kRemoveEtaStrip,
+      kRemoveEtaPhiCone,
+      kRemoveLeadingJetConstituents, // greater than 2 GeV
+      kRemoveEtaStripLeadSub,
+      kRemoveEtaPhiConeLeadSub,
+      kRemoveLeadingSubJetConstituents // greater than 2 GeV
+    };
+//----------
+protected:
+// cuts
+   //// Int_t                   fJetType;                // jet type (full, charged, neutral)
+    Double_t                fMinPtJet;               // min jet pt to keep jet in output
+    Double_t                fJetConstituentCut;      // min jet constituent
+    Double_t                fTrackBias;              // high pt track in jet bias
+    Double_t                fTowerBias;              // high E tower in jet bias
+    Double_t                fJetRad;                 // jet radius
+    Double_t                fEventZVtxMinCut;        // min event z-vertex cut
+    Double_t                fEventZVtxMaxCut;        // max event z-vertex cut
+    Int_t                   fCentralitySelectionCut; // centrality selection cut
+    Double_t                fTrackPtMinCut;          // min track pt cut
+    Double_t                fTrackPtMaxCut;          // max track pt cut
+    Double_t                fTrackPhiMinCut;         // min track phi cut
+    Double_t                fTrackPhiMaxCut;         // max track phi cut
+    Double_t                fTrackEtaMinCut;         // min track eta cut
+    Double_t                fTrackEtaMaxCut;         // max track eta cut
+    Double_t                fTrackDCAcut;            // max track dca cut
+    Int_t                   fTracknHitsFit;          // requirement for track hits
+    Double_t                fTracknHitsRatio;        // requirement for nHitsFit / nHitsMax
+    Double_t                fTowerEMinCut;           // min tower energy cut
+    Double_t                fTowerEMaxCut;           // max tower energy cut
+    Double_t                fTowerEtaMinCut;         // min tower eta cut
+    Double_t                fTowerEtaMaxCut;         // max tower eta cut
+    Double_t                fTowerPhiMinCut;         // min tower phi cut
+    Double_t                fTowerPhiMaxCut;         // max tower phi cut
+    
+    Bool_t                  doUsePrimTracks;         // primary track switch
+    Int_t                   fDebugLevel;             // debug printout level
+    Int_t                   fRunFlag;                // Run Flag enumerator value
+    Bool_t                  doppAnalysis;            // use pp analysis data
+    Bool_t                  doJetShapeAnalysis;      // perform jet shape analysis
+    Bool_t                  fCorrJetPt;              // correct jet pt by rho
+    Int_t                   fCentralityDef;          // Centrality Definition enumerator value
+    Bool_t                  fRequireCentSelection;   // require particular centrality bin
+    Bool_t                  doUseBBCCoincidenceRate; // use BBC or ZDC Coincidence Rate, kFALSE = ZDC
+
+    // centrality    
+    Double_t                fCentralityScaled;       // scaled by 5% centrality 
+    Int_t                   ref16;                   // multiplicity bin (16)
+    Int_t                   ref9;                    // multiplicity bin (9)
+
+    // event
+    Double_t                Bfield;                  // event Bfield
+    TVector3                mVertex;                 // event vertex 3-vector
+    Double_t                zVtx;                    // z-vertex component
+    Double_t                fMaxEventTrackPt;        // max track pt in the event (to cut on)    
+    Double_t                fMaxEventTowerEt;        // max tower Et in the event (to cut on)    
+    Bool_t                  doRejectBadRuns;         // switch to reject bad runs and thus skip from analysis
+    Int_t                   fBadRunListVers;         // version of bad runs file list to use
+    UInt_t                  fBadTowerListVers;       // version of bad tower file list to use
+    
+     // used for event plane calculation and resolution
+    StJet                  *fLeadingJet;//! leading jet
+    StJet                  *fSubLeadingJet;//! sub-leading jet
+    Float_t                 fExcludeLeadingJetsFromFit;    // exclude n leading jets from fit
+    Int_t                   fTrackWeight; // track weight for Q-vector summation
+    
+     // clonesarray collections of tracks and jets
+    TClonesArray           *fTracksME;//! track collection to slim down for mixed events
+    TClonesArray           *fJets;//!  jet array
+    TClonesArray           *fBGJets;//! background jets array
+    // added for Thomas - multiple jet collections
+    TClonesArray           *fJets1;//! jet array
+    TClonesArray           *fJets2;//! jet array
+
+    // PicoDstMaker and PicoDst object pointer
+    StPicoDstMaker         *mPicoDstMaker;
+    StPicoDst              *mPicoDst;
+    StPicoEvent            *mPicoEvent;
+    ////StJetMakerTask         *JetMaker;
+    ////StJetMakerTask         *JetMakerBG;
+   //// StJetMakerTask         *JetMaker1; // for thomas, multiple jet collections
+   //// StJetMakerTask         *JetMaker2; // for thomas, multiple jet collection
+    ////StRho                  *RhoMaker;
+    ////StRho                  *RhoMaker1; // for thomas, multiple jet collections
+    ////StRho                  *RhoMaker2; // for thomas, multiple jet collections
+   //// StEventPlaneMaker      *EventPlaneMaker;
+    ////StCentMaker            *mCentMaker;
+
+    // position object
+    StEmcPosition2         *mEmcPosition;
+
+    // centrality objects
+    StRefMultCorr          *grefmultCorr;
+    StRefMultCorr          *refmultCorr;
+    StRefMultCorr          *refmult2Corr;
+
+    // output file name string 
+    TString                 mOutName;
+    TString                 mOutNameEP;
+    TString                 mOutNameQA;
+    
+    
+      //  StRhoParameter         *fRho;//!<!          // event rho
+//----------
+private:
+    StRefMultCorr* mGRefMultCorrUtil;
+
 public:
-  StHIOverlayAngularities(const char *name, StPicoDstMaker *picoMaker, const char *outName, const char *filename);
+  StHIOverlayAngularities(const char *name, StPicoDstMaker *picoMaker, const char *outName, const char *filename, StRefMultCorr* grefmultCorrUtil);
   virtual ~StHIOverlayAngularities();
 
   // class required functions
@@ -67,6 +357,14 @@ public:
   virtual Int_t Finish();
 
   void SetNumberOfEventsToOverLay(Int_t a) { fNumberOfEventsToOverLay = a; }
+
+//------------
+
+    virtual void            SetJetRad(Double_t jrad)           { fJetRad           = jrad; } // jet radius 
+    virtual void            SetUsePrimaryTracks(Bool_t P)      { doUsePrimTracks   = P; }
+    virtual void            SetRunFlag(Int_t f)                { fRunFlag          = f; }
+//-----------
+
 
   virtual void SetACentralityBinForTest(Int_t i)
   {
@@ -412,7 +710,7 @@ TH1D *fractionNeutralToJetPt;
   std::set<Int_t> badRuns;
 
   // base class pointer object
-  StJetFrameworkPicoBase *mBaseMaker;
+  ////StJetFrameworkPicoBase *mBaseMaker;
 
   // position objection
   StEmcGeom *mBemcGeom;

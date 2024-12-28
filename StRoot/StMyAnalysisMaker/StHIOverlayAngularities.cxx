@@ -34,13 +34,13 @@
 
 // jet-framework includes
 #include "StFJWrapper.h"
-#include "StJetFrameworkPicoBase.h"
-#include "StRhoParameter.h"
-#include "StRho.h"
-#include "StJetMakerTask.h"
-#include "StFemtoTrack.h"
+////#include "StJetFrameworkPicoBase.h"
+////#include "StRhoParameter.h"
+////#include "StRho.h"
+////#include "StJetMakerTask.h"
+////#include "StFemtoTrack.h"
 #include "StEmcPosition2.h"
-#include "StCentMaker.h"
+///#include "StCentMaker.h"
 
 // centrality includes
 #include "StRoot/StRefMultCorr/StRefMultCorr.h"
@@ -69,7 +69,7 @@ Double_t standardPhi(const Double_t &phi)
 ClassImp(StHIOverlayAngularities)
 
     //________________________________________________________________________
-    StHIOverlayAngularities::StHIOverlayAngularities(const char *name, StPicoDstMaker *picoMaker, const char *outName = "", const char *filename = "") : StJetFrameworkPicoBase(name) // StMaker(name),
+    StHIOverlayAngularities::StHIOverlayAngularities(const char *name, StPicoDstMaker *picoMaker, const char *outName, const char *filename, StRefMultCorr* grefmultCorrUtil) : /*StJetFrameworkPicoBase(name),*/ mGRefMultCorrUtil(grefmultCorrUtil) // StMaker(name),
 {
   fLeadingJet = 0x0;
   fSubLeadingJet = 0x0;
@@ -78,8 +78,8 @@ ClassImp(StHIOverlayAngularities)
   mPicoDstMaker = 0x0;
   mPicoDst = 0x0;
   mPicoEvent = 0x0;
-  JetMaker = 0;
-  RhoMaker = 0;
+  ////JetMaker = 0;
+  ////RhoMaker = 0;
   grefmultCorr = 0x0;
   mOutName = outName;
   doUsePrimTracks = kFALSE;
@@ -132,11 +132,11 @@ ClassImp(StHIOverlayAngularities)
   zVtx = 0.0;
   fEmcTriggerEventType = 0;
   fMBEventType = 2;
-  fRho = 0x0;
+  ////fRho = 0x0;
   fRhoVal = 0;
   mEmcPosition = 0x0;
-  mCentMaker = 0x0;
-  mBaseMaker = 0x0;
+ //// mCentMaker = 0x0;
+ //// mBaseMaker = 0x0;
   fAnalysisMakerName = name;
 
   fMCFileListName = filename;
@@ -173,7 +173,7 @@ ClassImp(StHIOverlayAngularities)
   fJetTowerPhiMax = 2.0 * TMath::Pi();
   mTowerEnergyMin = 0.2;
   mHadronicCorrFrac = 1.;
-  fJetHadCorrType = StJetFrameworkPicoBase::kAllMatchedTracks;
+ //// fJetHadCorrType = StJetFrameworkPicoBase::kAllMatchedTracks;
   fNumberOfEventsToOverLay = 1;
 
   for (Int_t i = 0; i < 100; i++)
@@ -208,7 +208,7 @@ StHIOverlayAngularities::~StHIOverlayAngularities()
 Int_t StHIOverlayAngularities::Init()
 {
 
-  StJetFrameworkPicoBase::Init();
+  ////StJetFrameworkPicoBase::Init();
   fastjet::ClusterSequence::print_banner();
   // position object for Emc
   mBemcGeom = StEmcGeom::instance("bemc");
@@ -419,7 +419,7 @@ Int_t StHIOverlayAngularities::Make()
 
 
   //------------------------------------------------
-  if (mPicoDst->event()->eventId()!=2698540) return kStOK;
+  //if (mPicoDst->event()->eventId()!=2698540) return kStOK;
   cout << "eventID: " << mPicoDst->event()->eventId()  << endl;
 
 
@@ -432,34 +432,44 @@ Int_t StHIOverlayAngularities::Make()
     LOG_WARN << " No PicoEvent! Skip! " << endm;
     return kStWarn;
   }
+  
   // get base class pointer
-  mBaseMaker = static_cast<StJetFrameworkPicoBase *>(GetMaker("baseClassMaker"));
+  
+  /*mBaseMaker = static_cast<StJetFrameworkPicoBase *>(GetMaker("baseClassMaker"));
   if (!mBaseMaker)
   {
     LOG_WARN << " No baseMaker! Skip! " << endm;
     return kStWarn;
   }
+  */
+
   // get bad run, dead & bad tower lists
+  /*
   badRuns = mBaseMaker->GetBadRuns();
   deadTowers = mBaseMaker->GetDeadTowers();
   badTowers = mBaseMaker->GetBadTowers();
-
+*/
   // get run number, check bad runs list if desired (kFALSE if bad)
   fRunNumber = mPicoEvent->runId();
+  
+  //add good run list!!!
+  /*
   if (doRejectBadRuns)
   {
     if (!mBaseMaker->IsRunOK(fRunNumber))
       return kStOK;
-  }
+  }*/
+  
   Bfield = mPicoEvent->bField();
   // get vertex 3-vector and z-vertex component
   mVertex = mPicoEvent->primaryVertex();
   zVtx = mVertex.z();
 
   Double_t zVtx_VPD = mPicoEvent->vzVpd();
+  
   // Z-vertex cut: the Aj analysis cut on (-40, 40) for reference
-  if ((zVtx < fEventZVtxMinCut) || (zVtx > fEventZVtxMaxCut))
-    return kStOk;
+  if ((zVtx < fEventZVtxMinCut) || (zVtx > fEventZVtxMaxCut)) return kStOk;
+
   // ============================ CENTRALITY ============================== //
   // get CentMaker pointer
   
@@ -487,58 +497,90 @@ Int_t StHIOverlayAngularities::Make()
     centralitybinforefficiency = 1;
   else if (fCentralityScaled >= 40 && fCentralityScaled < 80)
     centralitybinforefficiency = 2;
+    
+    
+        fRecoJetTree.refmult = mCentMaker->GetrefMult();
+    fRecoJetTree.grefmult = mCentMaker->GetgrefMult();
+    fRecoJetTree.refcorr2 = mCentMaker->GetRefCorr2(); grefmultCorr->getRefMultCorr(kgrefMult, zVtx, fZDCCoincidenceRate, 2); }
     */
     //----------------------
     
-      // centrality variables
-  Int_t grefMult = 1000; 
-  Int_t refMult = 1000;  
-  ref9 = 1;             
-  ref16 = 1;             
-  Int_t cent16 = 1;     
-  Int_t centbin = 1;
-  Double_t refCorr2 =1;
-  fCentralityScaled =1;
-  if (fCentralityScaled >= 0 && fCentralityScaled < 10)
+    
+  //Loadig of the GRefMultCorr information
+  mGRefMultCorrUtil->init(mPicoDst->event()->runId());
+  mGRefMultCorrUtil->initEvent(mPicoDst->event()->grefMult(),zVtx,mPicoDst->event()->ZDCx()) ;
+  
+  //Check if the event is in a bad run (due to centrality estimation)
+  if (mGRefMultCorrUtil->isBadRun(mPicoDst->event()->runId())) return kStOK;
+  
+  //Loading of the centrality
+  Int_t centrality  = mGRefMultCorrUtil->getCentralityBin9();
+  
+  //Check if the centrality is in the range  // cut on unset centrality, > 80%
+  if(centrality<0) return kStOK;
+  
+  //Loading of the weight for the centrality correction
+  double reweight = mGRefMultCorrUtil->getWeight();
+  
+  
+  
+  //cout << "lol xddddddddd " <<centrality << endl;
+  
+  // centrality variables
+  Double_t refMult = mGRefMultCorrUtil->getRefMultCorr(); //krefCorr2
+  Double_t kgrefMult_uncorr = mPicoEvent->grefMult(); // grefMult
+  Double_t krefMult_uncorr = mPicoEvent->refMult();   // refMult 
+
+  if (centrality == 7 || centrality == 8) // 0-10%
     centralitybinforefficiency = 0;
-  else if (fCentralityScaled >= 10 && fCentralityScaled < 40)
+  else if (centrality == 4 || centrality == 5 || centrality == 6 ) // 10-40%
     centralitybinforefficiency = 1;
-  else if (fCentralityScaled >= 40 && fCentralityScaled < 80)
+  else if (centrality == 0 || centrality == 1 || centrality == 2 || centrality == 3 || centrality == 4 ) // 40-80%
     centralitybinforefficiency = 2;
     
-    
-    //----------------------
-    
-  // cut on unset centrality, > 80%
-  if (cent16 == -1)
-    return kStOk; // this is for lowest multiplicity events 80%+ centrality, cut on them
+
   // ============================ end of CENTRALITY ============================== //
 
-  if (abs(mVertex.x()) < 1.0e-5 || abs(mVertex.y()) < 1.0e-5 || abs(mVertex.z()) < 1.0e-5)
-    return kStOK;
-  if ((zVtx < fEventZVtxMinCut) || (zVtx > fEventZVtxMaxCut))
-    return kStOk;
+  //Check on suspicious all-0 position
+  //if (abs(mVertex.x()) < 1.0e-5 || abs(mVertex.y()) < 1.0e-5 || abs(mVertex.z()) < 1.0e-5) return kStOK;
+  if (not (abs(mVertex.x()) !=0 && abs(mVertex.y()) !=0 && abs(mVertex.z()) !=0 )) return kStOK;
+  
+  //Checking vz
+  if ((zVtx < fEventZVtxMinCut) || (zVtx > fEventZVtxMaxCut)) return kStOk;
+
+
+  //Is it a good run?
+  int runIdLoad = mPicoDst->event()->runId();
+  bool isGoodRun = goodRun2014.find(runIdLoad) != goodRun2014.end();
+  if (!isGoodRun) return kStOK;
+  
+  
+  
   Bool_t matchMB = kFALSE;
+  
+  //Function checks if the event is triggered by the MB trigger
+  set<Int_t> triggers = {450005, 450015, 450025, 450050, 450060}; // Run14_AuAu200
+  // {520001, 520011, 520021, 520031, 520041, 520051, 570002, 570001}; // Run16
 
-  set<Int_t> triggers = {450005, 450015, 450025, 450050, 450060, // Run14_AuAu200
-                         520001, 520011, 520021, 520031, 520041, 520051, 570002, 570001};
-
-  for (const Int_t &trigger : triggers)
-  {
+  for (const Int_t &trigger : triggers){
+  
     if (mPicoEvent->isTrigger(trigger))
       matchMB = kTRUE;
     if (matchMB)
       break;
   }
 
-  if (!matchMB)
-    return kStOk;
-  if (abs(zVtx) > 6.)
-    return kStOk;
-  if (TMath::Sqrt(pow(mVertex.x(), 2) + pow(mVertex.y(), 2)) > 2.)
-    return kStOk;
-  if (abs(zVtx - zVtx_VPD) > 3)
-    return kStOk;
+  if (!matchMB) return kStOk;
+  
+  
+  
+  
+  //Checking vr = sqrt(vx^2+vy^2)
+  if (TMath::Sqrt(pow(mVertex.x(), 2) + pow(mVertex.y(), 2)) > 2.) return kStOk;
+  
+  //Checking vzVpdVz
+  if (abs(zVtx - zVtx_VPD) > 3) return kStOk;
+  
   // ============================ end of VERTEX+TRIGGER ============================== //
 
   ReadTreeMc();                                // load fMCPico + tree variables
@@ -548,8 +590,8 @@ Int_t StHIOverlayAngularities::Make()
   Int_t eventsconsidered = 0; // different with counterEvent due to multiple events with D0s in them
   vector<Int_t> randomEventList;
 
-  for (Int_t iD0Event = 0; iD0Event < kMaxNumberOfD0Events; iD0Event++)
-  {
+  //Clear arrays
+  for (Int_t iD0Event = 0; iD0Event < kMaxNumberOfD0Events; iD0Event++){
     fRecoMcEventTracks[iD0Event].clear();
     fRecoMcEventTowers[iD0Event].clear();
     fMcEventTracks[iD0Event].clear();
@@ -560,34 +602,25 @@ Int_t StHIOverlayAngularities::Make()
     fMcEventInfo[iD0Event] = {};
   }
 
-//test
-/* 
-bool visual = true;
-    TFile *eventVis;
-    if (visual){
-    eventVis = new TFile(Form("%d.root",mPicoDst->event()->eventId()), "UPDATE");
-
-	}*/
-//test
-
-
-  while (counterEvent < fNumberOfEventsToOverLay)
-  {
+  //How many times is one event used
+  while (counterEvent < fNumberOfEventsToOverLay){
+  
     TRandom3 *ran = new TRandom3();
     ran->SetSeed(0);
     Int_t randomMcEvent = ran->Integer(nMcEvents);
     delete ran;
-    if (std::find(randomEventList.begin(), randomEventList.end(), randomMcEvent) != randomEventList.end())
-      continue;
-
+    
+    if (std::find(randomEventList.begin(), randomEventList.end(), randomMcEvent) != randomEventList.end()) continue;
+      
     randomEventList.push_back(randomMcEvent);
     if (fPrintLevel)
     {
       cout << randomEventList.back() << endl;
       cout << "Size of randomEventList = " << randomEventList.size() << endl;
     }
-    if (randomEventList.size() > nMcEvents)
-      continue;
+    
+    if (randomEventList.size() > nMcEvents) continue;
+    
 
     fMCPico->GetEntry(randomMcEvent); // load this MC event into memory
     if (fPrintLevel)
@@ -603,86 +636,94 @@ bool visual = true;
     matchedpionids.clear();
     matchedkaonids.clear();
 
-    for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++)
-    {
-      if (McTrack_mGePid[iMcTrack] != 37 && McTrack_mGePid[iMcTrack] != 38)
-        continue;
+    //Loop over all McTracks
+    for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++) {
+   
+      //37 D0 //38 antiD0
+      if (McTrack_mGePid[iMcTrack] != 37 && McTrack_mGePid[iMcTrack] != 38) continue;
+        
+      //Save the D0  
       TLorentzVector particle;
       particle.SetPxPyPzE(McTrack_mPx[iMcTrack], McTrack_mPy[iMcTrack], McTrack_mPz[iMcTrack], McTrack_mE[iMcTrack]);
-      // track variables
+      
+      //Track variables
       Double_t pt = particle.Pt();
-      if (pt < 1.0)
-        continue; // Only D0s we care about need to have pT > 1 GeV
+      
+      // Only D0s we care about need to have pT > 1 GeV
+      if (pt < 1.0) continue; 
+      
+      //Phi of D0
       Double_t phi = particle.Phi();
       while (phi < 0.0)
         phi += 2.0 * pi; // force from 0-2pi
       while (phi > 2.0 * pi)
         phi -= 2.0 * pi; // force from 0-2pi
+        
+      //Eta of D0  
       Double_t eta = particle.PseudoRapidity();
 
-      if ((eta < fJetTrackEtaMin) || (eta > fJetTrackEtaMax))
-        continue;
-
+      //Eta D0 cut //not used
+      ////if ((eta < fJetTrackEtaMin) || (eta > fJetTrackEtaMax)) continue;
+        
       if (fPrintLevel)
-        cout << "MC D0 Found = " << pt << "\t" << eta << "\t" << phi << endl;
+      cout << "MC D0 Found = " << pt << "\t" << eta << "\t" << phi << endl;
       Bool_t isGoodDecay = kTRUE;
       Int_t pionTrack = -99;
       Int_t kaonTrack = -99;
 
-      for (Int_t iMcDaughterTrack = 0; iMcDaughterTrack < McTrack_; iMcDaughterTrack++)
-      {
-        if (McTrack_mIdVtxStart[iMcDaughterTrack] != McTrack_mIdVtxStop[iMcTrack])
-          continue; // We only want the kaon and pion that originated from the D0 we are interested in.
+      for (Int_t iMcDaughterTrack = 0; iMcDaughterTrack < McTrack_; iMcDaughterTrack++){
+      
+	      //We only want the kaon and pion that originated from the D0 we are interested in.
+	      if (McTrack_mIdVtxStart[iMcDaughterTrack] != McTrack_mIdVtxStop[iMcTrack]) continue; 
 
-        if (McTrack_mGePid[iMcDaughterTrack] != 8 && McTrack_mGePid[iMcDaughterTrack] != 9 && McTrack_mGePid[iMcDaughterTrack] != 11 && McTrack_mGePid[iMcDaughterTrack] != 12)
-        {
-          isGoodDecay = kFALSE;
-          break; // This should never happen
-        }
-        // Push the pion and kaon ids into the vector
-        if (McTrack_mGePid[iMcDaughterTrack] == 8 || McTrack_mGePid[iMcDaughterTrack] == 9)
-        {
-          pionTrack = iMcDaughterTrack;
-        }
-        else if (McTrack_mGePid[iMcDaughterTrack] == 11 || McTrack_mGePid[iMcDaughterTrack] == 12)
-        {
-          kaonTrack = iMcDaughterTrack;
-        }
+              if (McTrack_mGePid[iMcDaughterTrack] != 8 && McTrack_mGePid[iMcDaughterTrack] != 9 && McTrack_mGePid[iMcDaughterTrack] != 11 && McTrack_mGePid[iMcDaughterTrack] != 12){
+	          isGoodDecay = kFALSE;
+		  break; // This should never happen
+	      }
+		
+	      // Push the pion and kaon ids into the vector
+              if (McTrack_mGePid[iMcDaughterTrack] == 8 || McTrack_mGePid[iMcDaughterTrack] == 9){
+	      	pionTrack = iMcDaughterTrack;	
+	      } else if (McTrack_mGePid[iMcDaughterTrack] == 11 || McTrack_mGePid[iMcDaughterTrack] == 12){
+		kaonTrack = iMcDaughterTrack;
+	      }
       }
 
-      if (isGoodDecay)
-      {
-        if (pionTrack == -99 || kaonTrack == -99)
-        {
-          cout << "Something wrong with D0. Exiting." << endl;
-          continue;
-        }
+      if (isGoodDecay){
+		if (pionTrack == -99 || kaonTrack == -99){
+		  cout << "Something wrong with D0. Exiting." << endl;
+		  continue;
+		}
 
-        vertexids.push_back(McTrack_mIdVtxStop[iMcTrack]);
-        pionids.push_back(pionTrack);
-        kaonids.push_back(kaonTrack);
-        matchedpionids.push_back(GetMatchedRecoTrackFromMCTrack(pionTrack));
-        matchedkaonids.push_back(GetMatchedRecoTrackFromMCTrack(kaonTrack));
+		vertexids.push_back(McTrack_mIdVtxStop[iMcTrack]);
+		pionids.push_back(pionTrack);
+		kaonids.push_back(kaonTrack);
+		matchedpionids.push_back(GetMatchedRecoTrackFromMCTrack(pionTrack));
+		matchedkaonids.push_back(GetMatchedRecoTrackFromMCTrack(kaonTrack));
+      
       }
-    }
+    
+    } //End of loop over all McTracks
+    
     assert((pionids.size() == kaonids.size()) && "Same number of kaons and pions \n");
-    if (fPrintLevel)
-      cout << "=============== Number of D0s =============== " << vertexids.size() << "\t" << pionids.size() << endl;
+    
+    if (fPrintLevel) cout << "=============== Number of D0s =============== " << vertexids.size() << "\t" << pionids.size() << endl;
 
-    if (vertexids.size() == 0)
-      continue; // While loop continues.
+    if (vertexids.size() == 0) continue; // While loop continues.
 
     //========================================================================================//
     //========================================================================================//
 
     // fill vertices map to loop over further when using GetAllTracksFromVertex()
 
+    //Clear vertex position
     fVertexToTracks.clear();
 
-    for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++)
-    {
+    for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++){
+    
       Int_t idVertexStart = McTrack_mIdVtxStart[iMcTrack] - 1;
       fVertexToTracks[idVertexStart].push_back(iMcTrack);
+    
     }
 
     //=========================================================================================//
@@ -731,20 +772,23 @@ bool visual = true;
       //================ Loop for preparing MC tracks to fastjet wrapper ========================//
       //=========================================================================================//
 
-      for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++)
-      {
-	//37 D0 //38 antiD0
+      //Loop over all mctracks
+      for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++){
+      
+
         TLorentzVector particle;
+        
+        //37 D0 //38 antiD0
         if ((McTrack_mGePid[iMcTrack] == 37 || McTrack_mGePid[iMcTrack] == 38))
           particle.SetXYZM(McTrack_mPx[iMcTrack], McTrack_mPy[iMcTrack], McTrack_mPz[iMcTrack], 1.86484); // This is a D0
         else
           particle.SetXYZM(McTrack_mPx[iMcTrack], McTrack_mPy[iMcTrack], McTrack_mPz[iMcTrack], M_PION_PLUS);
 
 
-
         // track variables
         Double_t pt = particle.Pt();
         Double_t phi = particle.Phi();
+        
         if (phi < 0.0)
           phi += 2.0 * pi; // force from 0-2pi
         if (phi > 2.0 * pi)
@@ -757,15 +801,17 @@ bool visual = true;
             cout << "Dropped Track = " << McTrack_mGePid[iMcTrack] << "\t" << pt << "\t" << eta << "\t" << phi << endl;
           continue; // Discard tracks which come from kaon decay after D0 decay
         }
+        
+	// Only Final State Particles are included in JetMaker. D0s are the only exception
+        if (McTrack_mIdVtxStop[iMcTrack] != 0 && (McTrack_mGePid[iMcTrack] != 37 && McTrack_mGePid[iMcTrack] != 38)) continue; 
+          
 
-        if (McTrack_mIdVtxStop[iMcTrack] != 0 && (McTrack_mGePid[iMcTrack] != 37 && McTrack_mGePid[iMcTrack] != 38))
-          continue; // Only Final State Particles are included in JetMaker. D0s are the only exception
-
-        if (McTrack_mGePid[iMcTrack] == 37 || McTrack_mGePid[iMcTrack] == 38)
-        {
-          if (McTrack_mIdVtxStop[iMcTrack] != vertexids[iD0])
-            continue; // Only consider the current D0
+        if (McTrack_mGePid[iMcTrack] == 37 || McTrack_mGePid[iMcTrack] == 38){
+        if (McTrack_mIdVtxStop[iMcTrack] != vertexids[iD0]) continue; // Only consider the current D0
+           
         }
+        
+        
         // Unstable particles which shouldn't make it to the end are discarded by hand. The list provisionally includes:
         /*
           Lambda, Eta, Sigma0, Xi0, Muon, Neutrino, KS0, KL0
@@ -779,13 +825,14 @@ bool visual = true;
 
         // Have to discard Kaons and Pions which come from the Current D0
 
-        if (McTrack_mIdVtxStart[iMcTrack] == vertexids[iD0])
-        {
-          continue;
-        }
+        if (McTrack_mIdVtxStart[iMcTrack] == vertexids[iD0]) continue;
 
-        if ((pt < fMinJetTrackPt) || (pt > fMaxJetTrackPt) || (eta < fJetTrackEtaMin) || (eta > fJetTrackEtaMax) || (phi < fJetTrackPhiMin) || (phi > fJetTrackPhiMax))
-          continue;
+        if ((pt < fMinJetTrackPt) || (pt > fMaxJetTrackPt) ||  (phi < fJetTrackPhiMin) || (phi > fJetTrackPhiMax)) continue;
+         
+        //eta cut only for non-D0 particles
+        if (((eta < fJetTrackEtaMin) || (eta > fJetTrackEtaMax)) && (McTrack_mGePid[iMcTrack] == 37 || McTrack_mGePid[iMcTrack] == 38)) continue; 
+         
+         
         if (McTrack_mCharge[iMcTrack] != 0 || McTrack_mGePid[iMcTrack] == 37 || McTrack_mGePid[iMcTrack] == 38)
         {
           fMcEventTracks[counterEvent].push_back(particle); // Neutral particles which are not D0 are saved in towers.
@@ -798,13 +845,17 @@ bool visual = true;
           if (fPrintLevel == 2)
             cout << "Towers = " << McTrack_mGePid[iMcTrack] << "\t" << pt << "\t" << eta << "\t" << phi << endl;
         }
-      }
+      
+      } //End of loop over all mctracks
+      
       //=========================================================================================//
       //=========================================================================================//
+      
       cout << "MC" << endl;
       fjw->Clear();
       fjw->SetCentrality(fCentralityScaled);
       fjw->SetBackgroundSub(kFALSE);
+      
       // Loop over all saved particles for MC in vectors and enter them into fastjet wrapper
       for (UInt_t iTrack = 0; iTrack < fMcEventTracks[counterEvent].size(); iTrack++)
       {
@@ -1176,12 +1227,12 @@ bool visual = true;
         }
         else
         {
-          if (fJetHadCorrType == StJetFrameworkPicoBase::kHighestEMatchedTrack)
+          if (/*fJetHadCorrType == StJetFrameworkPicoBase::kHighestEMatchedTrack*/ false)
           {
             towerEt = fMaxEt;
             towerE = fMaxEt * 1.0 * TMath::CosH(towerEta);
           }
-          if (fJetHadCorrType == StJetFrameworkPicoBase::kAllMatchedTracks)
+          if (/*fJetHadCorrType == StJetFrameworkPicoBase::kAllMatchedTracks*/ true)
           {
             towerEt = fSumEt;
             towerE = fSumEt * 1.0 * TMath::CosH(towerEta);
@@ -1527,13 +1578,14 @@ Bool_t StHIOverlayAngularities::IsAcceptedTower(StPicoBTowHit *tower, const Int_
     phi -= 2.0 * pi; // force from 0-2pi
   Double_t eta = towerPosition.PseudoRapidity();
   // check for bad (and dead) towers
+  /*
   Bool_t TowerOK = mBaseMaker->IsTowerOK(towerID);     // kTRUE means GOOD
   Bool_t TowerDead = mBaseMaker->IsTowerDead(towerID); // kTRUE means BAD
   if (!TowerOK || TowerDead)
   {
     return kFALSE;
   }
-
+*/
   // jet track acceptance cuts njow
   if ((eta < fJetTowerEtaMin) || (eta > fJetTowerEtaMax))
     return kFALSE;
@@ -2472,7 +2524,7 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
 */
     fRecoJetTree.refmult = 1000;
     fRecoJetTree.grefmult = 10;
-    fRecoJetTree.refcorr2 = 10;
+    fRecoJetTree.refcorr2 = 10; 
     StJet *jetMc = fMcJet[iMcD0Event];
     StJet *jetMcReco = fMcRecoJet[iMcD0Event];
     StJet *jetReco = fRecoJet[iMcD0Event];

@@ -40,8 +40,8 @@ Int_t RunYear = 14;
 bool doTEST = kTRUE; // FIXME double check before submitting!
 bool dopp = kFALSE;   // FIXME kTRUE for pp data
 
-Double_t ZVtxMin = -40.0;
-Double_t ZVtxMax = 40.0;
+Double_t ZVtxMin = -30.0;
+Double_t ZVtxMax = 30.0;
 
 double dcacut = 3.0;
 
@@ -156,18 +156,9 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     std::cout << "inputFileName = " << inputFile << std::endl;
 
     // centrality global flags - no centrality for pp collisions
-    Int_t CentralitySelection;
-    Int_t CentralityDefinition;
-    if (RunYear == mRun12)
-        CentralityDefinition = StJetFrameworkPicoBase::kgrefmult_P18ih_VpdMB30; // no centrality defintion for pp, just set one
-    if (RunYear == mRun14)
-        CentralityDefinition == StJetFrameworkPicoBase::kgrefmult_P16id; // (NEW - from Nick Aug22, 2019: all lumi) this will be default
-                                                                         // if(RunYear == mRun14) CentralityDefinition = StJetFrameworkPicoBase::kgrefmult_P18ih_VpdMB30; // Run14 P18ih (NEW - from Nick June10, 2019)
-    if (RunYear == mRun16)
-        CentralityDefinition = StJetFrameworkPicoBase::kgrefmult_P16id; // Run16 - option: StJetFrameworkPicoBase::kgrefmult_VpdMBnoVtx;
-    std::cout << "Centrality definition: " << CentralityDefinition << std::endl;
 
     // Run/Event Flag
+    /*
     Int_t RunFlag;
     if (RunYear == mRun12 && dopp)
         RunFlag = StJetFrameworkPicoBase::Run12_pp200;
@@ -179,8 +170,9 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
         RunFlag = StJetFrameworkPicoBase::Run17_pp510;
     Bool_t RejectBadRuns = kFALSE;                                         // switch to load and than omit bad runs
     Int_t fBadRunListVers = StJetFrameworkPicoBase::fBadRuns_w_missing_HT; // fBadRuns_w_missing_HT, fBadRuns_wo_missing_HT,
-
+*/
     // trigger flags - update default
+   /*
     Int_t EmcTriggerEventType; // kIsHT1 or kIsHT2 or kIsHT3
     if (RunYear == mRun12)
         EmcTriggerEventType = StJetFrameworkPicoBase::kIsHT2;
@@ -196,17 +188,9 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     if (RunYear == mRun17)
         MBEventType = StJetFrameworkPicoBase::kVPDMB;         // default for Run17 pp
     Int_t TriggerToUse = StJetFrameworkPicoBase::kTriggerANY; // kTriggerANY, kTriggerMB, kTriggerHT  - only used by JetMaker and EPMaker (set to HT when doing EP corrections)
-
+*/
     // track flags
-    bool usePrimaryTracks;
-    if (RunYear == mRun12)
-        usePrimaryTracks = kTRUE;
-    if (RunYear == mRun14)
-        usePrimaryTracks = kFALSE; // = kTRUE for Run14, kFALSE for Run16
-    if (RunYear == mRun16)
-        usePrimaryTracks = kFALSE;
-    if (RunYear == mRun17)
-        usePrimaryTracks = kTRUE;
+    bool usePrimaryTracks = kFALSE; // = kTRUE for Run14, kFALSE for Run16
 
     // jet type flags
     Int_t fJetType;
@@ -241,13 +225,7 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     std::cout << "TowerListUsed: " << TowerListToUse << std::endl;
 
     // update settings for new centrality definitions - certain productions had settings for z-vertex < 30 when calculating centrality definitions, etc..
-    if (CentralityDefinition == StJetFrameworkPicoBase::kgrefmult_P17id_VpdMB30 ||
-        CentralityDefinition == StJetFrameworkPicoBase::kgrefmult_P18ih_VpdMB30 ||
-        CentralityDefinition == StJetFrameworkPicoBase::kgrefmult_P18ih_VpdMB30_AllLumi)
-    {
-        ZVtxMin = -30.0;
-        ZVtxMax = 30.0;
-    }
+
 
     // =============================================================================== //
 
@@ -261,7 +239,7 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     // create chain
     StChain *chain = new StChain();
 
-    StRefMultCorr* grefmultCorrUtil = new StRefMultCorr("grefmult", "Run16_AuAu200_VpdMB5", "P16ij");
+    StRefMultCorr* grefmultCorrUtil = new StRefMultCorr("grefmult", "Run14_AuAu200_VpdMB5", "P16id");
 
     // create the picoMaker maker
     // StPicoDstMaker *picoMaker = new StPicoDstMaker(0,inputFile,"picoDst");
@@ -277,6 +255,7 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
 
 
     // create base class maker pointer
+    /*
     StJetFrameworkPicoBase *baseMaker = new StJetFrameworkPicoBase("baseClassMaker");
     baseMaker->SetRunFlag(RunFlag);                // run flag (year)
     baseMaker->SetRejectBadRuns(RejectBadRuns);    // switch to load and than omit bad runs
@@ -284,22 +263,9 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     baseMaker->SetBadTowerListVers(TowerListToUse);
     baseMaker->SetUsePrimaryTracks(usePrimaryTracks); // use primary tracks
     std::cout << baseMaker->GetName() << std::endl;   // print name of class instance
+*/
 
-    // create centrality class maker pointer
-    StCentMaker *CentMaker;
-    /* = new StCentMaker("CentMaker", picoMaker, "", doComments);
-    CentMaker->SetUsePrimaryTracks(usePrimaryTracks);       // use primary tracks
-    CentMaker->SetEventZVtxRange(ZVtxMin, ZVtxMax);         // can be tighter for Run16 (-20,20)
-    CentMaker->SetRunFlag(RunFlag);                         // Run Flag
-    CentMaker->SetdoppAnalysis(dopp);                       // pp-analysis switch
-    CentMaker->SetCentralityDef(CentralityDefinition);      // centrality definition
-    CentMaker->SetUseBBCCoincidenceRate(kFALSE);            // BBC or ZDC (default) rate used?
-    CentMaker->SetEmcTriggerEventType(EmcTriggerEventType); // kIsHT1 or kIsHT2 or kIsHT3
-    CentMaker->SetRejectBadRuns(RejectBadRuns);             // switch to load and than omit bad runs
-    std::cout << CentMaker->GetName() << std::endl;         // print name of class instance
-    std::cout << "MC File = " << mcfilename << std::endl;*/
-
-    StHIOverlayAngularities *HIOverlayMaker = new StHIOverlayAngularities("StHIOverlayAngularities", picoMaker, out.Data(), mcfilename);
+    StHIOverlayAngularities *HIOverlayMaker = new StHIOverlayAngularities("StHIOverlayAngularities", picoMaker, out.Data(), mcfilename, grefmultCorrUtil);
     HIOverlayMaker->SetNumberOfEventsToOverLay(1);
     HIOverlayMaker->SetJetTrackDCAcut(3.0);
     HIOverlayMaker->SetJetType(fJetType);         // jetType
@@ -311,20 +277,20 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     HIOverlayMaker->SetMaxJetTrackPt(30.0);                                       // max track constituent
     HIOverlayMaker->SetMinJetTowerE(fJetConstituentCut);                          // 2.0 correlations
     HIOverlayMaker->SetHadronicCorrFrac(1.0);                                     // fractional hadronic correction
-    HIOverlayMaker->SetJetHadCorrType(StJetFrameworkPicoBase::kAllMatchedTracks); // set for default options:  kLastMatchedTrack, kHighestEMatchedTrack, kAllMatchedTracks
+    ////HIOverlayMaker->SetJetHadCorrType(StJetFrameworkPicoBase::kAllMatchedTracks); // set for default options:  kLastMatchedTrack, kHighestEMatchedTrack, kAllMatchedTracks
     HIOverlayMaker->SetGhostArea(0.01);                                          // ghost area (Changes: 0.005)
     HIOverlayMaker->SetMinJetArea(0.0);                                           // minimum jet area
     HIOverlayMaker->SetJetEtaRange(-0.6, 0.6);                                    // fiducial eta acceptance
     HIOverlayMaker->SetJetPhiRange(0, 2.0 * pi);                                  // phi acceptance
     HIOverlayMaker->SetUsePrimaryTracks(usePrimaryTracks);
-    HIOverlayMaker->SetRunFlag(RunFlag);                 // run flag
+    ////HIOverlayMaker->SetRunFlag(RunFlag);                 // run flag
                                                          // HIOverlayMaker->SetdoppAnalysis(dopp); // pp switch
-    HIOverlayMaker->SetEventZVtxRange(ZVtxMin, ZVtxMax); // can be tighter for Run16 (-20,20)
+    HIOverlayMaker->SetEventZVtxRange(-6, 6); // can be tighter for Run16 (-20,20) ///Actualy used
     // HIOverlayMaker->SetTurnOnCentSelection(doCentSelection);
     // HIOverlayMaker->SetCentralityBinCut(CentralitySelection);
-    HIOverlayMaker->SetEmcTriggerEventType(EmcTriggerEventType); // kIsHT1 or kIsHT2 or kIsHT3
-    HIOverlayMaker->SetTriggerToUse(TriggerToUse);
-    HIOverlayMaker->SetRejectBadRuns(RejectBadRuns); // switch to load and than omit bad runs
+    ///HIOverlayMaker->SetEmcTriggerEventType(EmcTriggerEventType); // kIsHT1 or kIsHT2 or kIsHT3
+    ///HIOverlayMaker->SetTriggerToUse(TriggerToUse);
+   //// HIOverlayMaker->SetRejectBadRuns(RejectBadRuns); // switch to load and than omit bad runs
     HIOverlayMaker->SetPrintLevel(0); //////////!!!!!!!!!!
     HIOverlayMaker->DoTrackingEfficiency(1.);
 
