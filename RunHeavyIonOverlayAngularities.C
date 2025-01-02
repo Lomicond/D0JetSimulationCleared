@@ -31,13 +31,10 @@ class StJetFrameworkPicoBase;
 void LoadLibs();
 void LoadMacros();
 
-// run analysis for specific centrality bin
-bool doCentSelection = kFALSE; // keep false to run over all centralities
-
 // data parameters
 Int_t RunYear = 14;
 // kFALSE when submitting jobs, kTRUE for tests
-bool doTEST = kTRUE; // FIXME double check before submitting!
+bool doTEST = kFALSE; // FIXME double check before submitting!
 bool dopp = kFALSE;   // FIXME kTRUE for pp data
 
 Double_t ZVtxMin = -30.0;
@@ -53,7 +50,7 @@ StChain *chain;
 void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
                                     // char *mcfilename = "/gpfs01/star/pwg/droy1/STAR-Workspace/D0Analysis/AuAuSimFramework/Test3.list",
                                     char *mcfilename = "./lists/test2014.list",
-                                    const Char_t *outputFile = "test", Int_t nEvents = 5000, const Char_t *fOutJobappend = "")
+                                    const Char_t *outputFile = "test", Int_t nEvents = 20000, const Char_t *fOutJobappend = "")
 {
    // if (nEvents > 100)
      //   nEvents = 1000;
@@ -129,17 +126,17 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     // Load necessary libraries and macros
     LoadLibs();
     LoadMacros();
+    
+    enum ParticleMass{
+       PION_PLUS = 1,
+       GAMMA = 2,
+       D0 = 3    
+    };
 
   
 
 
-
     // =============================================================================== //
-    // over-ride functions
-    if (dopp)
-    {
-        doCentSelection = kFALSE; // can't ask for a particular centrality if requesting pp collisions
-    }
 
     // input file for tests (based on Run) - updated for new Runs as needed
     if ((RunYear == mRun12) && doTEST)
@@ -147,7 +144,9 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     if ((RunYear == mRun14) && doTEST)
     {
         //inputFile = "lists/testPicoDsts2014.list";
-        inputFile = "lists/test_pico_2014.list";
+        //inputFile = "lists/test_pico_2014.list";
+        inputFile = "lists/Run2014LowMid_comp.list";
+        
     }
     if ((RunYear == mRun16) && doTEST)
         inputFile = "lists/testPicoDsts2016.list";
@@ -155,43 +154,7 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
         inputFile = "filelist_pp2017.list";
     std::cout << "inputFileName = " << inputFile << std::endl;
 
-    // centrality global flags - no centrality for pp collisions
-
-    // Run/Event Flag
-    /*
-    Int_t RunFlag;
-    if (RunYear == mRun12 && dopp)
-        RunFlag = StJetFrameworkPicoBase::Run12_pp200;
-    if (RunYear == mRun14)
-        RunFlag = StJetFrameworkPicoBase::Run14_AuAu200;
-    if (RunYear == mRun16)
-        RunFlag = StJetFrameworkPicoBase::Run16_AuAu200;
-    if (RunYear == mRun17 && dopp)
-        RunFlag = StJetFrameworkPicoBase::Run17_pp510;
-    Bool_t RejectBadRuns = kFALSE;                                         // switch to load and than omit bad runs
-    Int_t fBadRunListVers = StJetFrameworkPicoBase::fBadRuns_w_missing_HT; // fBadRuns_w_missing_HT, fBadRuns_wo_missing_HT,
-*/
-    // trigger flags - update default
-   /*
-    Int_t EmcTriggerEventType; // kIsHT1 or kIsHT2 or kIsHT3
-    if (RunYear == mRun12)
-        EmcTriggerEventType = StJetFrameworkPicoBase::kIsHT2;
-    if (RunYear == mRun14)
-        EmcTriggerEventType = StJetFrameworkPicoBase::kIsHT2;
-    if (RunYear == mRun16)
-        EmcTriggerEventType = StJetFrameworkPicoBase::kIsHT1; // kIsHT1 Run16
-    if (RunYear == mRun17)
-        EmcTriggerEventType = StJetFrameworkPicoBase::kIsHT3;
-    Int_t MBEventType = StJetFrameworkPicoBase::kVPDMB5; // this is default
-    if (RunYear == mRun12)
-        MBEventType = StJetFrameworkPicoBase::kRun12main; // default for Run12 pp
-    if (RunYear == mRun17)
-        MBEventType = StJetFrameworkPicoBase::kVPDMB;         // default for Run17 pp
-    Int_t TriggerToUse = StJetFrameworkPicoBase::kTriggerANY; // kTriggerANY, kTriggerMB, kTriggerHT  - only used by JetMaker and EPMaker (set to HT when doing EP corrections)
-*/
-    // track flags
-    bool usePrimaryTracks = kFALSE; // = kTRUE for Run14, kFALSE for Run16
-
+ 
     // jet type flags
     Int_t fJetType;
     if (RunYear == mRun12)
@@ -202,47 +165,20 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
         fJetType = kFullJet; // kChargedJet;
     if (RunYear == mRun17)
         fJetType = kFullJet;
-    double fJetRadius = 0.4;                    // 0.4, 0.3, 0.2
-    double fJetConstituentCut = 0.2;            // correlation analysis: 2.0, jet shape analysis: 2.0 (been using 2.0 for corrections)
-    Int_t fJetAnalysisJetType = kInclusiveJets; // Jet analysis jet types - options: kInclusiveJets, kLeadingJets, kSubLeadingJets (need to set up in analysis when you want to use)
-    std::cout << "fJetType: " << fJetType << std::endl;
 
-    // FIXME - be aware of which list is used!
-    // tower flags - lists to load for bad towers, see StJetFrameworkPicoBase and below
-    Int_t TowerListToUse = 136; // doesn't matter for charged jets
-    if (dopp)
-        TowerListToUse = 169;
-    // see StJetFrameworkPicoBase:   9992000 - 2 GeV, 9991000 - 1 GeV, 9990200 - 0.2 GeV  (applicable currently for Run12 pp and Run14 AuAu)
-    if (fJetConstituentCut == 2.0)
-        TowerListToUse = 9992000;
-    if (fJetConstituentCut == 1.0)
-        TowerListToUse = 9991000;
-    if (fJetConstituentCut == 0.2)
-        TowerListToUse = 9990200;
-    // Run12: 1 - Raghav's list, 102 - my initial list, 169 - new list
-    // Run14: 136 - main list (updated version for AuAu 200 GeV Run14), 122 - past used list
-    // Run14 P18ih: 999 (initial)
-    std::cout << "TowerListUsed: " << TowerListToUse << std::endl;
 
     // update settings for new centrality definitions - certain productions had settings for z-vertex < 30 when calculating centrality definitions, etc..
 
 
     // =============================================================================== //
-
-    // open and close output .root file (so it exist and can be updated by Analysis Tasks)
-    // TFile *fout = new TFile(outputFile, "RECREATE");
-    // fout->Close();
-
-    // create the analysis maker!
-    bool doComments = kFALSE;
-
+ 
     // create chain
     StChain *chain = new StChain();
 
     StRefMultCorr* grefmultCorrUtil = new StRefMultCorr("grefmult", "Run14_AuAu200_VpdMB5", "P16id");
 
     // create the picoMaker maker
-    // StPicoDstMaker *picoMaker = new StPicoDstMaker(0,inputFile,"picoDst");
+ 
     StPicoDstMaker *picoMaker = new StPicoDstMaker(2, inputFile, "picoDst");
     picoMaker->setVtxMode((int)(StPicoDstMaker::PicoVtxMode::VpdOrDefault));
     // picoMaker->setVtxMode((int)(StPicoDstMaker::PicoVtxMode::Default));
@@ -254,47 +190,76 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
    StEmcADCtoEMaker *adc = new StEmcADCtoEMaker();
 
 
-    // create base class maker pointer
-    /*
-    StJetFrameworkPicoBase *baseMaker = new StJetFrameworkPicoBase("baseClassMaker");
-    baseMaker->SetRunFlag(RunFlag);                // run flag (year)
-    baseMaker->SetRejectBadRuns(RejectBadRuns);    // switch to load and than omit bad runs
-    baseMaker->SetBadRunListVers(fBadRunListVers); // switch to select specific bad run version file
-    baseMaker->SetBadTowerListVers(TowerListToUse);
-    baseMaker->SetUsePrimaryTracks(usePrimaryTracks); // use primary tracks
-    std::cout << baseMaker->GetName() << std::endl;   // print name of class instance
-*/
-
     StHIOverlayAngularities *HIOverlayMaker = new StHIOverlayAngularities("StHIOverlayAngularities", picoMaker, out.Data(), mcfilename, grefmultCorrUtil);
+    
+    //Event cuts
+    HIOverlayMaker->SetEventZVtxRange(-6, 6); //z vertex cut
+    HIOverlayMaker->SetEventRVtxMaxCut(2); // sqrt(v_x^2 + v_y^2) cut
+    HIOverlayMaker->SetEventVtxVpdVzMaxCut(3); // |V_z - V_vpd| cut
+    std::set<int>* triggers = new std::set<int>();
+	    triggers->insert(450005);
+	    triggers->insert(450015);
+	    triggers->insert(450025);
+	    triggers->insert(450050);
+	    triggers->insert(450060);
+    HIOverlayMaker->SetEventTriggers(*triggers);
     HIOverlayMaker->SetNumberOfEventsToOverLay(1);
-    HIOverlayMaker->SetJetTrackDCAcut(3.0);
-    HIOverlayMaker->SetJetType(fJetType);         // jetType
+    
+    //MC D0 meson
+    HIOverlayMaker->SetMinMcPtD0(1);
+    HIOverlayMaker->SetMcAbsEtaD0(-1); //-1 == no cut
+    HIOverlayMaker->SetMcD0Mass(1.86484); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+
+    HIOverlayMaker->SetMcNeutralPart(0);
+    
+    //Jet constituent cuts
+    //---------------------------------------
+    //Charged tracks
+    HIOverlayMaker->SetUsePrimaryTracks(kFALSE); //Primary/global tracks
+    HIOverlayMaker->SetMinJetTrackPt(0.2); //Min pT
+    HIOverlayMaker->SetMaxJetTrackPt(30.0);  //Max pT
+    HIOverlayMaker->SetJetTrackEtaRange(-1,1); //Eta range
+    HIOverlayMaker->SetChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+    HIOverlayMaker->SetMcChargedPart(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+    HIOverlayMaker->SetJetTracknHitsFit(15); //=>
+    HIOverlayMaker->SetJetTracknHitsRatio(0.52); //=>
+    HIOverlayMaker->SetJetTrackDCAcut(3.0); // <= cm
+
+    //Towers
+    HIOverlayMaker->SetMinJetTowerET(0.2); 
+    HIOverlayMaker->SetNeutralPart(0); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+    
+    //Hadronic correction
+    HIOverlayMaker->SetHadronicCorrFrac(1.0); // fractional hadronic correction
+    HIOverlayMaker->SetHadrCorrTrackDCAZcut(3.0); // <= cm
+    HIOverlayMaker->SetHadronicCorrMass(0.13957); //D0 = 1.86484, GAMMA = 0, PION_PLUS = 0.13957
+    //Global/Primary, Pt, eta, nHitsFit, nHitsRato are same as for charged tracks
+    //---------------------------------------
+    //Jet cuts
+    HIOverlayMaker->SetMinJetArea(-1); // minimum jet area
+    ////HIOverlayMaker->SetJetPhiRange(0, 2.0 * pi); //not used
+    HIOverlayMaker->SetJetNeutralPtFraction(0.95);
+    
+    HIOverlayMaker->SetJetRad(0.4);        // jet radius
+    HIOverlayMaker->SetJetType(kFullJet); // jetType: kFullJet, kChargedJet, kNeutralJet
+ 
     HIOverlayMaker->SetJetAlgo(antikt_algorithm); // jetAlgo
+    
+    
     HIOverlayMaker->SetRecombScheme(E_scheme);    // recombination scheme
-    HIOverlayMaker->SetJetRad(fJetRadius);        // jet radius
+
     HIOverlayMaker->SetMinJetPt(0.0);             // 15.0 signal jets
-    HIOverlayMaker->SetMinJetTrackPt(0.2);
-    HIOverlayMaker->SetMaxJetTrackPt(30.0);                                       // max track constituent
-    HIOverlayMaker->SetMinJetTowerE(fJetConstituentCut);                          // 2.0 correlations
-    HIOverlayMaker->SetHadronicCorrFrac(1.0);                                     // fractional hadronic correction
-    ////HIOverlayMaker->SetJetHadCorrType(StJetFrameworkPicoBase::kAllMatchedTracks); // set for default options:  kLastMatchedTrack, kHighestEMatchedTrack, kAllMatchedTracks
+                                      // max track constituent
+
+
     HIOverlayMaker->SetGhostArea(0.01);                                          // ghost area (Changes: 0.005)
-    HIOverlayMaker->SetMinJetArea(0.0);                                           // minimum jet area
+
     HIOverlayMaker->SetJetEtaRange(-0.6, 0.6);                                    // fiducial eta acceptance
-    HIOverlayMaker->SetJetPhiRange(0, 2.0 * pi);                                  // phi acceptance
-    HIOverlayMaker->SetUsePrimaryTracks(usePrimaryTracks);
-    ////HIOverlayMaker->SetRunFlag(RunFlag);                 // run flag
-                                                         // HIOverlayMaker->SetdoppAnalysis(dopp); // pp switch
-    HIOverlayMaker->SetEventZVtxRange(-6, 6); // can be tighter for Run16 (-20,20) ///Actualy used
-    // HIOverlayMaker->SetTurnOnCentSelection(doCentSelection);
-    // HIOverlayMaker->SetCentralityBinCut(CentralitySelection);
-    ///HIOverlayMaker->SetEmcTriggerEventType(EmcTriggerEventType); // kIsHT1 or kIsHT2 or kIsHT3
-    ///HIOverlayMaker->SetTriggerToUse(TriggerToUse);
-   //// HIOverlayMaker->SetRejectBadRuns(RejectBadRuns); // switch to load and than omit bad runs
+
+
+
     HIOverlayMaker->SetPrintLevel(0); //////////!!!!!!!!!!
     HIOverlayMaker->DoTrackingEfficiency(1.);
-
-
 
 
     // initialize chain

@@ -165,18 +165,6 @@ class StHIOverlayAngularities : public StMaker
       kPtLinear2Const5Weight
     };
 
-    // run flags for specifics - update this as needed: TODO
-    enum fRunFlagEnum {
-      Run11_pp500, // 500
-      Run12_pp200, 
-      Run12_pp500, // 500
-      Run13_pp510, // 500
-      Run14_AuAu200, Run14_AuAu200_MB,
-      Run15_pp200,
-      Run16_AuAu200,
-      Run17_pp510  // 500
-    };
-
     // trigger flags
     enum fEmcTriggerFlagEnum {
       kAny,
@@ -197,6 +185,8 @@ class StHIOverlayAngularities : public StMaker
       kRun12main = 8,
       kRun12alt  = 9
     };
+    
+
 
     // trigger type used to run specific part of analysis
     enum fTriggerEventTypeEnum {
@@ -250,82 +240,62 @@ class StHIOverlayAngularities : public StMaker
 protected:
 // cuts
    //// Int_t                   fJetType;                // jet type (full, charged, neutral)
-    Double_t                fMinPtJet;               // min jet pt to keep jet in output
     Double_t                fJetConstituentCut;      // min jet constituent
-    Double_t                fTrackBias;              // high pt track in jet bias
-    Double_t                fTowerBias;              // high E tower in jet bias
     Double_t                fJetRad;                 // jet radius
     Double_t                fEventZVtxMinCut;        // min event z-vertex cut
     Double_t                fEventZVtxMaxCut;        // max event z-vertex cut
-    Int_t                   fCentralitySelectionCut; // centrality selection cut
+    Double_t 	            fEventRVtxMaxCut;
+    Double_t		    fEventVtxVpdVzMaxCut;
+    std::set<Int_t> fEventTriggers; 		
+    
+    Double_t 		    fMinMcPtD0;
+    Double_t                fMcAbsEtaD0;
+    Double_t 		    fMcD0Mass;
+    Double_t 	            fMcChargedPart;
+    Double_t                fMcNeutralPart;
+    Double_t 	            fChargedPart;
+    Double_t                fNeutralPart;
+    Double_t                fHadronicCorrMass;
     Double_t                fTrackPtMinCut;          // min track pt cut
     Double_t                fTrackPtMaxCut;          // max track pt cut
-    Double_t                fTrackPhiMinCut;         // min track phi cut
-    Double_t                fTrackPhiMaxCut;         // max track phi cut
-    Double_t                fTrackEtaMinCut;         // min track eta cut
-    Double_t                fTrackEtaMaxCut;         // max track eta cut
-    Double_t                fTrackDCAcut;            // max track dca cut
     Int_t                   fTracknHitsFit;          // requirement for track hits
     Double_t                fTracknHitsRatio;        // requirement for nHitsFit / nHitsMax
-    Double_t                fTowerEMinCut;           // min tower energy cut
-    Double_t                fTowerEMaxCut;           // max tower energy cut
-    Double_t                fTowerEtaMinCut;         // min tower eta cut
-    Double_t                fTowerEtaMaxCut;         // max tower eta cut
-    Double_t                fTowerPhiMinCut;         // min tower phi cut
-    Double_t                fTowerPhiMaxCut;         // max tower phi cut
     
     Bool_t                  doUsePrimTracks;         // primary track switch
-    Int_t                   fDebugLevel;             // debug printout level
-    Int_t                   fRunFlag;                // Run Flag enumerator value
-    Bool_t                  doppAnalysis;            // use pp analysis data
     Bool_t                  doJetShapeAnalysis;      // perform jet shape analysis
-    Bool_t                  fCorrJetPt;              // correct jet pt by rho
     Int_t                   fCentralityDef;          // Centrality Definition enumerator value
-    Bool_t                  fRequireCentSelection;   // require particular centrality bin
     Bool_t                  doUseBBCCoincidenceRate; // use BBC or ZDC Coincidence Rate, kFALSE = ZDC
+
+    Double_t                fJetNeutralPtFraction;
 
     // centrality    
     Double_t                fCentralityScaled;       // scaled by 5% centrality 
-    Int_t                   ref16;                   // multiplicity bin (16)
-    Int_t                   ref9;                    // multiplicity bin (9)
+    Double_t		    fCentrality;
+    Double_t		    fCentralityWeight;
+    Double_t  		    fRefMult;
+    Double_t		    fKgrefMult_uncorr;
+    Double_t                fKrefMult_uncorr;
 
     // event
     Double_t                Bfield;                  // event Bfield
     TVector3                mVertex;                 // event vertex 3-vector
     Double_t                zVtx;                    // z-vertex component
-    Double_t                fMaxEventTrackPt;        // max track pt in the event (to cut on)    
-    Double_t                fMaxEventTowerEt;        // max tower Et in the event (to cut on)    
-    Bool_t                  doRejectBadRuns;         // switch to reject bad runs and thus skip from analysis
     Int_t                   fBadRunListVers;         // version of bad runs file list to use
     UInt_t                  fBadTowerListVers;       // version of bad tower file list to use
     
      // used for event plane calculation and resolution
-    StJet                  *fLeadingJet;//! leading jet
-    StJet                  *fSubLeadingJet;//! sub-leading jet
     Float_t                 fExcludeLeadingJetsFromFit;    // exclude n leading jets from fit
     Int_t                   fTrackWeight; // track weight for Q-vector summation
     
      // clonesarray collections of tracks and jets
     TClonesArray           *fTracksME;//! track collection to slim down for mixed events
-    TClonesArray           *fJets;//!  jet array
     TClonesArray           *fBGJets;//! background jets array
     // added for Thomas - multiple jet collections
-    TClonesArray           *fJets1;//! jet array
-    TClonesArray           *fJets2;//! jet array
 
     // PicoDstMaker and PicoDst object pointer
     StPicoDstMaker         *mPicoDstMaker;
     StPicoDst              *mPicoDst;
     StPicoEvent            *mPicoEvent;
-    ////StJetMakerTask         *JetMaker;
-    ////StJetMakerTask         *JetMakerBG;
-   //// StJetMakerTask         *JetMaker1; // for thomas, multiple jet collections
-   //// StJetMakerTask         *JetMaker2; // for thomas, multiple jet collection
-    ////StRho                  *RhoMaker;
-    ////StRho                  *RhoMaker1; // for thomas, multiple jet collections
-    ////StRho                  *RhoMaker2; // for thomas, multiple jet collections
-   //// StEventPlaneMaker      *EventPlaneMaker;
-    ////StCentMaker            *mCentMaker;
 
     // position object
     StEmcPosition2         *mEmcPosition;
@@ -339,12 +309,13 @@ protected:
     TString                 mOutName;
     TString                 mOutNameEP;
     TString                 mOutNameQA;
-    
+
     
       //  StRhoParameter         *fRho;//!<!          // event rho
 //----------
 private:
     StRefMultCorr* mGRefMultCorrUtil;
+
 
 public:
   StHIOverlayAngularities(const char *name, StPicoDstMaker *picoMaker, const char *outName, const char *filename, StRefMultCorr* grefmultCorrUtil);
@@ -362,7 +333,22 @@ public:
 
     virtual void            SetJetRad(Double_t jrad)           { fJetRad           = jrad; } // jet radius 
     virtual void            SetUsePrimaryTracks(Bool_t P)      { doUsePrimTracks   = P; }
-    virtual void            SetRunFlag(Int_t f)                { fRunFlag          = f; }
+    virtual void            SetEventRVtxMaxCut(Double_t rVtx)  { fEventRVtxMaxCut  = rVtx; }
+    virtual void            SetEventVtxVpdVzMaxCut(Double_t VpdVxVtx) {fEventVtxVpdVzMaxCut = VpdVxVtx;}
+    virtual void 	    SetEventTriggers(const std::set<Int_t>& EventTriggers) { fEventTriggers = EventTriggers;}
+    virtual void 	    SetMinMcPtD0(Double_t McPtD0) {fMinMcPtD0 = McPtD0;}
+    virtual void 	    SetMcAbsEtaD0(Double_t McEtaD0) {fMcAbsEtaD0 = McEtaD0;}
+    virtual void            SetMcD0Mass(Double_t McD0Mass) {fMcD0Mass = McD0Mass;}
+    virtual void            SetMcChargedPart(Double_t McChargedPart) {fMcChargedPart = McChargedPart;}
+    virtual void            SetMcNeutralPart(Double_t McNeutralPart) {fMcNeutralPart = McNeutralPart;}
+    virtual void            SetChargedPart(Double_t ChargedPart) {fChargedPart = ChargedPart;}
+    virtual void            SetNeutralPart(Double_t NeutralPart) {fNeutralPart = NeutralPart;}
+    virtual void            SetHadronicCorrMass(Double_t HadronicCorrMass) {fHadronicCorrMass = HadronicCorrMass;}
+    virtual void            SetJetNeutralPtFraction(Double_t JetNeutralPtFraction) {fJetNeutralPtFraction = JetNeutralPtFraction;}
+    
+    virtual void            SetJetTracknHitsFit(Double_t JetTracknHitsFit) {fJetTracknHitsFit = JetTracknHitsFit;}
+    virtual void            SetJetTracknHitsRatio(Double_t JetTracknHitsRatio) {fJetTracknHitsRatio = JetTracknHitsRatio;}
+//fJetTracknHitsRatio
 //-----------
 
 
@@ -371,9 +357,15 @@ public:
     if (i >= 0 && i <= 2)
       fCentBin = i;
   }
+
+
+  
+  
   virtual void SetPrintLevel(Int_t i) { fPrintLevel = i; }
 
   void SetJetTrackDCAcut(Double_t d) { fJetTrackDCAcut = d; }
+  void SetHadrCorrTrackDCAZcut(Double_t cc) { fHadrCorrTrackDCAZcut = cc; }
+  
 
   void DoTrackingEfficiency(const Double_t &percentage)
   {
@@ -412,12 +404,7 @@ public:
     fJetPhiMax = phiMax;
   }
 
-  void SetMinJetTowerE(Double_t min) { mTowerEnergyMin = min; }
-  void SetJetTowerERange(Double_t energyMin, Double_t energyMax)
-  {
-    fJetTowerEMin = energyMin;
-    fJetTowerEMax = energyMax;
-  }
+  void SetMinJetTowerET(Double_t min) { mTowerEnergyTMin = min; }
   void SetJetTowerEtaRange(Double_t etaMin, Double_t etaMax)
   {
     fJetTowerEtaMin = etaMin;
@@ -438,12 +425,7 @@ public:
     fEventZVtxMinCut = zmi;
     fEventZVtxMaxCut = zma;
   }
-  virtual void SetEmcTriggerEventType(UInt_t te) { fEmcTriggerEventType = te; }
-  virtual void SetMBEventType(UInt_t mbe) { fMBEventType = mbe; }
   virtual void SetTriggerToUse(UInt_t ttu) { fTriggerToUse = ttu; }
-  virtual void SetMaxEventTrackPt(Double_t mxpt) { fMaxEventTrackPt = mxpt; }
-  virtual void SetMaxEventTowerEt(Double_t mxEt) { fMaxEventTowerEt = mxEt; }
-  virtual void SetRejectBadRuns(Bool_t rj) { doRejectBadRuns = rj; }
 
   //// Tree Variables
 
@@ -593,12 +575,9 @@ public:
 
   // switches
   Bool_t doPrintEventCounter; // prInt_t event # switch
-  Bool_t fDoEffCorr;          // efficiency correction to tracks
 
   // event selection types
   UInt_t fTriggerToUse;        // trigger to use for analysis
-  UInt_t fEmcTriggerEventType; // Physics selection of event used for signal
-  UInt_t fMBEventType;         // Physics selection of event used for MB
   Int_t fEmcTriggerArr[8];     // EMCal triggers array: used to select signal and do QA
   Int_t fCentBin;
 
@@ -635,16 +614,15 @@ public:
   Double_t fJetTrackPhiMin;     // min jet track phi cut
   Double_t fJetTrackPhiMax;     // max jet track phi cut
   Double_t fJetTrackDCAcut;     // max jet track dca cut
+  Double_t fHadrCorrTrackDCAZcut;     // max jet track dca cut
   Int_t fJetTracknHitsFit;      // requirement for track hits
   Double_t fJetTracknHitsRatio; // requirement for nHitsFit / nHitsMax
 
-  Double_t fJetTowerEMin;   // min jet tower energy cut
-  Double_t fJetTowerEMax;   // max jet tower energy cut
   Double_t fJetTowerEtaMin; // min jet tower eta cut
   Double_t fJetTowerEtaMax; // max jet tower eta cut
   Double_t fJetTowerPhiMin; // min jet tower phi cut
   Double_t fJetTowerPhiMax; // max jet tower phi cut
-  Double_t mTowerEnergyMin; // min jet tower energy cut
+  Double_t mTowerEnergyTMin; // min jet tower energy cut
 
   bool fTrackingEfficiency;               // track reconstruction efficiency
   Double_t fTrackingEfficiencyPercentage; // percentage of tracks to keep

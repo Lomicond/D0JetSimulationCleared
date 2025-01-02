@@ -1,0 +1,9 @@
+
+
+-- Schedd: rcas6014.rcf.bnl.gov : <130.199.48.61:9618?... @ 12/31/24 08:22:13
+ ID      OWNER            SUBMITTED     RUN_TIME ST PRI SIZE CMD
+
+Total for query: 0 jobs; 0 completed, 0 removed, 0 idle, 0 running, 0 held, 0 suspended 
+Total for lomicond: 0 jobs; 0 completed, 0 removed, 0 idle, 0 running, 0 held, 0 suspended 
+Total for all users: 18458 jobs; 0 completed, 0 removed, 13730 idle, 1462 running, 3266 held, 0 suspended
+

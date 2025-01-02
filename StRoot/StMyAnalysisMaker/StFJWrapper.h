@@ -610,7 +610,8 @@ Int_t StFJWrapper::Run()
         //Definition of the area for background estimation
         fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts,fj::GhostedAreaSpec(1., 1, 0.01)); //Comp. test
 	int nJetsRemove = 1;
-	if (fCentrality >= 0 && fCentrality < 10) nJetsRemove = 2;
+	if (fCentrality ==7 || fCentrality == 8) nJetsRemove = 2;
+
         fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6); //Comp. test
         
         //unsigned int seed1 = 12345;
@@ -621,7 +622,7 @@ Int_t StFJWrapper::Run()
         
         fj::JetMedianBackgroundEstimator bkgd_estimator(selector, jet_def_bkgd, area_def_bkgd);
         
-        
+        //---------------------------------------
         double max_eta=10;   
        	double max_eta_jet=3;
         
@@ -647,12 +648,12 @@ Int_t StFJWrapper::Run()
         
         subtractor.initialize();
       
-  	if(fBackSub) cout << subtractor.description() << endl;
-  	else cout << "No background subtraction" << endl;
+  	////if(fBackSub) cout << subtractor.description() << endl;
+  	////else cout << "No background subtraction" << endl;
       
         //-----------------------------------------
         
-        fj::JetDefinition jet_def(fastjet::antikt_algorithm, fR, fj::E_scheme, fj::Best);
+        fj::JetDefinition jet_def(fAlgor, fR, fj::E_scheme, fj::Best);
 
         //Definition of the area for jet reconstruction
 	fj::AreaDefinition area_def_jet(fj::active_area, fj::GhostedAreaSpec(1., 1, 0.01)); //Comp. test
