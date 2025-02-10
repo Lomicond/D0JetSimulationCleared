@@ -275,6 +275,14 @@ protected:
     Double_t  		    fRefMult;
     Double_t		    fKgrefMult_uncorr;
     Double_t                fKrefMult_uncorr;
+    
+    //eventplane
+    Double_t		    fPsi_2;
+    Double_t 		    fQ_1;
+    Double_t                fQ_2;
+    Double_t                fPsi_2_shifted;
+    Double_t                fQ_1_rec;
+    Double_t                fQ_2_rec;
 
     // event
     Double_t                Bfield;                  // event Bfield
@@ -348,6 +356,12 @@ public:
     
     virtual void            SetJetTracknHitsFit(Double_t JetTracknHitsFit) {fJetTracknHitsFit = JetTracknHitsFit;}
     virtual void            SetJetTracknHitsRatio(Double_t JetTracknHitsRatio) {fJetTracknHitsRatio = JetTracknHitsRatio;}
+    
+    virtual void            SetIBSMass(bool MassiveAll) {fMassiveAll = MassiveAll;}
+    virtual void 	    SetIBSAlpha1(double ALFA_1) {fgAlpha1 = ALFA_1;}
+    virtual void 	    SetIBSAlpha2(double ALFA_2) {fgAlpha2 = ALFA_2;}
+    virtual void            SetPhiBgModulation(bool PhiBgModulation) {fPhiBgModulation = PhiBgModulation;} 
+
 //fJetTracknHitsRatio
 //-----------
 
@@ -564,6 +578,10 @@ public:
   Bool_t IsAcceptedTrack(StPicoTrack *trk, const Float_t &B, const TVector3 &Vert);
   Bool_t IsAcceptedTrackAndPt(StPicoTrack *trk, const Float_t &B, const TVector3 &Vert);
   Bool_t IsAcceptedTower(StPicoBTowHit *tower, const Int_t &towerID);
+  
+  Int_t EP_IsGoodTrack(StPicoTrack *trk, TVector3 pVertex);
+  void CalculateEventPlane();
+
 
   TVector3 FastSimMom(TVector3 p, Int_t pid);
   Bool_t GetMomentum(TVector3 &mom, const StPicoBTowHit *tower, Double_t mass, Int_t towerID, Double_t CorrectedEnergy) const;
@@ -572,6 +590,8 @@ public:
   Bool_t KeepTrack(const Int_t & particleid, const Int_t & centralitybin, const Double_t &  pt);
   Bool_t GetSortedArray(Int_t indexes[], std::vector<fastjet::PseudoJet> array) const;
   Int_t fPrintLevel;
+
+
 
   // switches
   Bool_t doPrintEventCounter; // prInt_t event # switch
@@ -617,6 +637,10 @@ public:
   Double_t fHadrCorrTrackDCAZcut;     // max jet track dca cut
   Int_t fJetTracknHitsFit;      // requirement for track hits
   Double_t fJetTracknHitsRatio; // requirement for nHitsFit / nHitsMax
+  bool fMassiveAll;
+  Double_t fgAlpha1;
+  Double_t fgAlpha2;
+  Bool_t fPhiBgModulation;
 
   Double_t fJetTowerEtaMin; // min jet tower eta cut
   Double_t fJetTowerEtaMax; // max jet tower eta cut
@@ -660,7 +684,10 @@ public:
   StJet *fMcJet[kMaxNumberOfD0Events];
   StJet *fMcRecoJet[kMaxNumberOfD0Events];
   StJet *fRecoJet[kMaxNumberOfD0Events];
-
+  StJet *fRecoJet_test[kMaxNumberOfD0Events][5][5];
+  //alpha11_t
+  
+  vector<fastjet::PseudoJet> All_fjinput; //! jet input vectors
   vector<fastjet::PseudoJet> fFull_Event; //! jet input vectors
 
   TTree *outputTree;

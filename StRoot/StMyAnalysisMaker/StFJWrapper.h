@@ -10,6 +10,9 @@
 #include <TLorentzVector.h>
 #include <vector>
 #include <TString.h>
+#include "TH1D.h"
+#include "TCanvas.h"
+#include "TF1.h"
 
 // jet includes
 #include "FJ_includes.h"
@@ -116,8 +119,22 @@ class StFJWrapper
   void SetPluginAlgor(Int_t plugin)     { fPluginAlgor    = plugin;  }
   void SetUseArea4Vector(Bool_t useA4v) { fUseArea4Vector = useA4v;  }
   void SetCentrality(Int_t centrality)  { fCentrality = centrality; }
+  //
+  /*
+    , frMax1(0.15)
+  , frMax2(0.20)
+  , fAlpha1(1)
+  , fAlpha2(1)
+  */
+  void SetRMax1(double rMax1) {frMax1 = rMax1;}
+  void SetRMax2(double rMax2) {frMax2 = rMax2;}
+  void SetAlpha1(double alpha1) {fAlpha1 = alpha1;}
+  void SetAlpha2(double alpha2) {fAlpha2 = alpha2;}
+  void SetMassiveTest(bool MassiveTest) {fMassiveTest = MassiveTest;}
+  void SetEventPlane2(Double_t EP_psi2) {fEP_psi2 = EP_psi2;}
   //fBackSub
   void SetBackgroundSub(Bool_t BackSub)  { fBackSub = BackSub; }
+  void SetPhiModulation(Bool_t PhiModulation) {fPhiModulation = PhiModulation;}
   void SetupAlgorithmfromOpt(const char *option);
   void SetupAreaTypefromOpt(const char *option);
   void SetupSchemefromOpt(const char *option);
@@ -164,6 +181,13 @@ class StFJWrapper
   Double_t                               fMaxRap;	      //!
   Double_t                               fR;                  //!
   Double_t                               fMinJetPt;
+  
+  Double_t frMax1;
+  Double_t frMax2;
+  Double_t fAlpha1;
+  Double_t fAlpha2;
+  bool fMassiveTest;
+  Double_t fEP_psi2;
   // no setters for the moment - used default values in the constructor
   Double_t                               fGridScatter;        //!
   Double_t                               fKtScatter;	      //!
@@ -174,6 +198,7 @@ class StFJWrapper
   Double_t                               fMedUsedForBgSub;    //!
   Bool_t                                 fUseArea4Vector;     //!
   Bool_t				 fBackSub;
+  Bool_t 				 fPhiModulation;
   // condition to stop the grooming (rejection of soft splitting) z > fZcut theta^fBeta
   Double_t                               fZcut;               // fZcut = 0.1                
   Double_t                               fBeta;               // fBeta = 0
@@ -268,6 +293,22 @@ StFJWrapper::StFJWrapper(const char *name, const char *title)
   , fZcut(0.1)
   , fBeta(0)
   , fBackSub	       (kTRUE)
+  , fPhiModulation     (kFALSE)
+  , frMax1(0.15)
+  , frMax2(0.20)
+  , fAlpha1(1)
+  , fAlpha2(1)
+  , fMassiveTest(kTRUE)
+  , fEP_psi2(-999)
+  /*
+  	vector<double> max_distances;
+	max_distances.push_back(0.15);
+	max_distances.push_back(0.20);
+	
+	vector<double> alphas;
+	alphas.push_back(1);
+	alphas.push_back(1);
+  */
 #ifdef FASTJET_VERSION
   , fBkrdEstimator     (0)
 ////  , fGenSubtractor     (0)
@@ -567,7 +608,7 @@ StFJWrapper::GetFilteredJetConstituents(UInt_t idx) const
 
   return retval;
 }
-
+///
 //_________________________________________________________________________________________________
 void StFJWrapper::GetMedianAndSigma(Double_t &median, Double_t &sigma, Int_t remove) const
 {
@@ -599,81 +640,237 @@ void StFJWrapper::GetMedianAndSigma(Double_t &median, Double_t &sigma, Int_t rem
 Int_t StFJWrapper::Run()
 {
 //----------------------------------------------------------------
+        
 
-        vector<fj::PseudoJet> input_particles_copy =fInputVectors;
-        
-        
-        //Background
-        //----------------------------------------
-        fj::JetDefinition jet_def_bkgd(fj::kt_algorithm, fR, fj::E_scheme, fj::Best);
-        
-        //Definition of the area for background estimation
-        fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts,fj::GhostedAreaSpec(1., 1, 0.01)); //Comp. test
+    //Scaling    //v2 settings
+    double v2 = 0.0;
+//https://journals.aps.org/prc/pdf/10.1103/PhysRevC.77.054901
+//https://www.hepdata.net/record/ins777954
+    switch (fCentrality) {
+
+    case 0: v2 = 0.0696; break; //70-80%
+    case 1: v2 = 0.0723; break; //60-70%
+    case 2: v2 = 0.0744; break; //50-60%
+    case 3: v2 = 0.074;  break; //40-50%
+    case 4: v2 = 0.0703; break; //30-40%
+    case 5: v2 = 0.0618; break; //20-30%
+    case 6: v2 = 0.0476; break; //10-20%
+    case 7: v2 = 0.0339; break; //5-10%
+    case 8: v2 = 0.0232; break; //0-5%
+ 
+    default: v2 = 0.0; break;
+}
+    
+    double v3 = 0;
+    double v4 = 0;
+    double psi = fEP_psi2;
+
+    //BackgroundRescalingYPhiUsingVectorForY(double v2, double v3, double v4, double psi, std::vector<double> values, std::vector<double> rap_binning);
+    //BackgroundRescalingYPhi(): _v2(0), _v3(0), _v4(0), _psi(0), _a1(1), _sigma1(1000), _a2(0), _sigma2(1000), _use_rap(false), _use_phi(false) {}
+    fj::contrib::BackgroundRescalingYPhi rescaling(v2,v3,v4,psi,0.,1.,0.,1.);
+    rescaling.use_rap_term(false);    // this is useful to check if the vectors with rapidity dependence have good sizes, if one wants to use also the rapidity rescaling.
+    rescaling.use_phi_term(true);
+    
+	//--- Background Estimation ---
+	fj::JetDefinition jet_def_bkgd(fj::kt_algorithm, fR, fj::E_scheme, fj::Best); // Define jet algorithm for background estimation
+	fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1., 1, 0.01)); // Define the area for background estimation
+
+	// Decide how many jets to remove based on centrality
 	int nJetsRemove = 1;
-	if (fCentrality ==7 || fCentrality == 8) nJetsRemove = 2;
+	if (fCentrality == 7 || fCentrality == 8) nJetsRemove = 2;
 
-        fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6); //Comp. test
+	// Selector to choose the hardest jets based on centrality and eta
+	fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6);
+
+	// Define seeds for random number generator (used for area calculation)
+	/*
+	unsigned int seed1 = 12345;
+	unsigned int seed2 = 56789;
+	std::vector<int> seeds = { static_cast<int>(seed1), static_cast<int>(seed2) };
+	*/
+
+	// Define the area for background estimation with fixed seeds
+	////fastjet::AreaDefinition area_def_bkgd = area_def_bkgd.with_fixed_seed(seeds);
+
+	// Create background estimator using the previously defined selector and jet algorithm
+	fj::JetMedianBackgroundEstimator bkgd_estimator(selector, jet_def_bkgd, area_def_bkgd);
+
+	// Set the maximum eta value for background estimation
+	double max_eta = 1;
         
-        //unsigned int seed1 = 12345;
-    	//unsigned int seed2 = 56789;
-	//std::vector<int> seeds = { static_cast<int>(seed1), static_cast<int>(seed2) };
-    	//fastjet::AreaDefinition area_def_bkgd = area_def_bkgd2.with_fixed_seed(seeds);
-        
-        
-        fj::JetMedianBackgroundEstimator bkgd_estimator(selector, jet_def_bkgd, area_def_bkgd);
-        
-        //---------------------------------------
-        double max_eta=10;   
-       	double max_eta_jet=3;
-        
-        fj::contrib::IterativeConstituentSubtractor subtractor;
-  	subtractor.set_distance_type(fj::contrib::ConstituentSubtractor::deltaR); 
-  	
-  	
-  	vector<double> max_distances;
-	max_distances.push_back(0.15);
+	//--- Jet Reconstruction ---
+	fj::contrib::IterativeConstituentSubtractor subtractor; // Set up the background subtraction algorithm
+	subtractor.set_distance_type(fj::contrib::ConstituentSubtractor::deltaR); // Set distance type for subtraction
+
+  	// Set parameters for the background subtraction (maximum distance and alpha values)
+	vector<double> max_distances;
+	max_distances.push_back(frMax1);
+	//Parama
+	/////max_distances.push_back(frMax2);
 	
 	vector<double> alphas;
-	alphas.push_back(1);
-	subtractor.set_parameters(max_distances,alphas);
-	subtractor.set_ghost_removal(true);  
-  	subtractor.set_ghost_area(0.005);
-	subtractor.set_max_eta(max_eta);
-	subtractor.set_background_estimator(&bkgd_estimator);
-        subtractor.set_common_bge_for_rho_and_rhom(true);
-        subtractor.set_keep_original_masses(); 
-        
-        fj::Selector notD0 = fastjet::SelectorMassMax(1); //1 GeV max
-        subtractor.set_particle_selector(&notD0);  
-        
-        subtractor.initialize();
-      
-  	////if(fBackSub) cout << subtractor.description() << endl;
-  	////else cout << "No background subtraction" << endl;
-      
-        //-----------------------------------------
-        
-        fj::JetDefinition jet_def(fAlgor, fR, fj::E_scheme, fj::Best);
-
-        //Definition of the area for jet reconstruction
-	fj::AreaDefinition area_def_jet(fj::active_area, fj::GhostedAreaSpec(1., 1, 0.01)); //Comp. test
-
-	bkgd_estimator.set_particles(input_particles_copy);
-	//ClusterSequenceArea
-	double ptmin = 0.0;
-
-	vector<fj::PseudoJet> corrected_event;
-	if(fBackSub) corrected_event=subtractor.subtract_event(fInputVectors); 
-	else corrected_event = fInputVectors;
+	alphas.push_back(fAlpha1);
+	//Parama
+	////alphas.push_back(fAlpha2);
 	
-	//fj::ClusterSequence clust_seq_corr(corrected_event, jet_def);
+	//exclude D0
+	fj::Selector notD02 = fastjet::SelectorMassMax(1); // 1 GeV max mass
+	std::vector<fastjet::PseudoJet> particles_without_D0;
+	std::vector<fastjet::PseudoJet> D0_pseudojet;
+	std::vector<fastjet::PseudoJet> all_vectors;
+
+	
+	for (auto& p : fInputVectors) {
+	////if ( abs(p.user_index()) > 9999) continue;
+	
+	    if (notD02(p)) {
+	    	////fastjet::PseudoJet temp_jet(p.px(), p.py(), p.pz(), sqrt(p.px()*p.px()+p.py()*p.py()+p.pz()*p.pz()));
+	    	
+	    	fastjet::PseudoJet temp_jet; 
+
+
+	    	if (fMassiveTest) temp_jet = fastjet::PseudoJet(p.px(), p.py(), p.pz(), p.E());
+	    	else temp_jet = fastjet::PseudoJet(p.px(), p.py(), p.pz(), sqrt(p.px()*p.px()+p.py()*p.py()+p.pz()*p.pz()));
+	    	
+	    	
+		temp_jet.set_user_index(p.user_index());
+	    	particles_without_D0.push_back(temp_jet);
+		all_vectors.push_back(temp_jet);
+	    } else {
+	    fastjet::PseudoJet temp_jet; 
+	    ////fastjet::PseudoJet temp_jet(p.px(), p.py(), p.pz(), sqrt(p.px()*p.px()+p.py()*p.py()+p.pz()*p.pz()));
+	    if (fMassiveTest) temp_jet = fastjet::PseudoJet(p.px(), p.py(), p.pz(), p.E());
+	    else temp_jet = fastjet::PseudoJet(p.px(), p.py(), p.pz(), sqrt(p.px()*p.px()+p.py()*p.py()+p.pz()*p.pz()));
+	    temp_jet.set_user_index(p.user_index());
+	    all_vectors.push_back(temp_jet);
+	    D0_pseudojet.push_back(temp_jet);
+	    }
+	}
+	///////////////////////////////////
+	///////////////////////////////////
+	///////////////////////////////////
+	/*
+	 for (vector<fastjet::PseudoJet>::const_iterator particle = D0_pseudojet.begin(); particle != D0_pseudojet.end(); ++particle) {
+	                ////int index = particle->user_index();
+                cerr << "#  rap   phi   perp   m   index" << endl;
+		printf("%5u %15.8f %15.8f %15.8f %15.8f %5u\n", 0, particle->rap(), particle->phi(), particle->perp(), particle->m(), particle->user_index());
+	 }
+	*/
+	// Apply the subtraction parameters
+	subtractor.set_parameters(max_distances, alphas);
+	subtractor.set_ghost_removal(true); // Enable ghost removal
+	subtractor.set_ghost_area(0.005); // Set ghost area value
+	subtractor.set_max_eta(max_eta); // Set maximum eta for particles
+	
+	
+	
+	subtractor.set_background_estimator(&bkgd_estimator); // Link the background estimator
+	
+	if(fMassiveTest) subtractor.set_common_bge_for_rho_and_rhom(true); // Set common background estimation for rho and rhom
+	if(fMassiveTest) subtractor.set_keep_original_masses(); // Keep the original masses of particles
+	
+        
+       	// Selector for particles with mass below 1 GeV (likely excludes certain particles)
+	fj::Selector notD0 = fastjet::SelectorMassMax(1); // 1 GeV max mass
+	subtractor.set_particle_selector(&notD0);  
+
+	subtractor.initialize(); // Initialize the background subtraction algorithm
+
+	// Define jet algorithm for actual jet reconstruction (Anti-kt with radius fR)
+	fj::JetDefinition jet_def(fAlgor, fR, fj::E_scheme, fj::Best);
+
+	// Define area for jet reconstruction
+	fj::AreaDefinition area_def_jet(fj::active_area, fj::GhostedAreaSpec(1., 1, 0.01));
+	////fastjet::AreaDefinition area_def_jet = area_def_jet2.with_fixed_seed(seeds);
+
+	// Set particles for background estimator (background estimation for the input particles)
+	////bkgd_estimator.set_particles(fInputVectors); //all_vectors
+	//Rescaling
+	if (fPhiModulation) bkgd_estimator.set_rescaling_class(&rescaling);
+
+	bkgd_estimator.set_particles(all_vectors);
+
+	
+	// Minimum pt for jets (below this, jets are excluded)
+	double ptmin = -0.01;
+	vector<fj::PseudoJet> corrected_event;
+
+	// Apply background subtraction if enabled
+	////if (fBackSub) corrected_event = subtractor.subtract_event(fInputVectors); 
+	////else corrected_event = fInputVectors; // Otherwise, use original input vectors
+	if (fBackSub) corrected_event = subtractor.subtract_event(particles_without_D0); 
+	else corrected_event = particles_without_D0; // Otherwise, use original input vectors
+	
+	//Reutrn back D0
+	corrected_event.push_back(D0_pseudojet.back());
+	
+	// Perform jet clustering with the background-subtracted (or original) particles
 	fClustSeq = new fj::ClusterSequenceArea(corrected_event, jet_def, area_def_jet);
 	
-	//fj::Selector sel_jets = fj::SelectorAbsEtaMax(10);
-	//vector<PseudoJet> corrected_jets = sel_jets(clust_seq_corr.inclusive_jets());
-	
+	// Sort the jets by transverse momentum (pt)
 	fInclusiveJets.clear();
-  	fInclusiveJets = fClustSeq->inclusive_jets(0.0);
+	fInclusiveJets = sorted_by_pt(fClustSeq->inclusive_jets(ptmin));
+  	/*
+	if (fBackSub) {
+	    for (unsigned int i = 0; i < fInclusiveJets.size(); i++) {
+		printf("%5u %15.8f %15.8f %15.8f\n", i, fInclusiveJets[i].rap(), fInclusiveJets[i].phi(), fInclusiveJets[i].perp());
+		cout << "------------------const-----------------------" << endl;
+		
+		const vector<fastjet::PseudoJet>& constituents = fInclusiveJets[i].constituents();
+		
+	  	
+		int aaaaa= 0;
+            //Loop over all constituents of the i-th jet
+            for (vector<fastjet::PseudoJet>::const_iterator particle = constituents.begin(); particle != constituents.end(); ++particle) {
+
+                //Loading of the particle index
+                ////int index = particle->user_index();
+                cerr << "#  rap   phi   perp   m   index" << endl;
+		printf("%5u %15.8f %15.8f %15.8f %15.8f %5u\n", aaaaa++, particle->rap(), particle->phi(), particle->perp(), particle->m(), particle->user_index());
+	    }
+	    		cout << "-------------------jet----------------------" << endl;
+	    }
+	}*/
+	
+if (fBackSub && false) {
+    for (unsigned int i = 0; i < fInclusiveJets.size(); i++) {
+        printf("Jet %u:\n", i);
+        printf("  rap       = %15.8f\n", fInclusiveJets[i].rap());
+        printf("  phi       = %15.8f\n", fInclusiveJets[i].phi());
+        printf("  perp      = %15.8f\n", fInclusiveJets[i].perp());
+        printf("---------------------------------------------\n");
+        
+        cout << "Constituents of Jet " << i << ":\n";
+        printf("  %-15s %-15s %-15s %-15s %-15s %-15s %-15s %-15s\n", 
+               "Index", "rap", "phi", "perp", "m", "px", "py", "pz");
+        printf("  --------------------------------------------------------------------------------\n");
+
+        const vector<fastjet::PseudoJet>& constituents = fInclusiveJets[i].constituents();
+        
+        int constituentIndex = 0;
+        for (const auto& particle : constituents) {
+            printf("  %5u %15.8f %15.8f %15.8f %15.8f %15.8f %15.8f %15.8f\n",
+                   constituentIndex++, 
+                   particle.rap(), 
+                   particle.phi(), 
+                   particle.perp(), 
+                   particle.m(), 
+                   particle.px(), 
+                   particle.py(), 
+                   particle.pz());
+        }
+        printf("---------------------------------------------\n");
+    }
+    	cout << bkgd_estimator.rho() << " -" << endl; 
+
+    exit(1);
+    
+}
+
+
+
+
+  	
   	//sel_jets(clust_seq_corr.inclusive_jets());
 	
 
@@ -756,6 +953,7 @@ Int_t StFJWrapper::Run()
   fInclusiveJets.clear();
   fInclusiveJets = fClustSeq->inclusive_jets(0.0);
 */
+
   return 0;
 }
 

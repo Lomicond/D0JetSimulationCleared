@@ -33,6 +33,7 @@
 #include "fastjet/Selector.hh"
 #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
 #include "fastjet/contrib/IterativeConstituentSubtractor.hh" 
+#include "fastjet/contrib/RescalingClasses.hh"
 #endif
 #endif
 

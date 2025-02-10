@@ -483,6 +483,8 @@ Double_t StJet::GetZD0(vector<TLorentzVector>& tracks) const
 Double_t StJet::GetAngularityLambda(const Double_t &kappa, const Double_t &alpha, const Double_t &jetRadius) const
 {
   Double_t pJet = Pt();
+  
+  
   Double_t lambda = 0.;
  // Double_t SumPt = 0.;
  // const vector<fastjet::PseudoJet> &constituents = fJetConstit;
@@ -507,21 +509,41 @@ Double_t StJet::GetAngularityLambda(const Double_t &kappa, const Double_t &alpha
   return lambda;
 }
 
-Int_t StJet::GenNumberOfCons(const bool ghost = false)const{
+Int_t StJet::GenNumberOfCons(const bool ghost = false, const bool smallPtCut = true)const{
 //ghost = true => consider even ghosts:
+//smallPtCut = true => pt cut on real particles
 
   Int_t counter = 0;  
   for (vector<fastjet::PseudoJet>::const_iterator particle = fJetConstit.begin(); particle != fJetConstit.end(); ++particle)
   {
     
-
-	  Int_t uid = particle->user_index();
-	  if (!ghost && uid != -1) counter++;
+    	 Int_t uid = particle->user_index();
+    	 bool smallPt = smallPtCut && (particle->perp() < 0.001) && uid!=-1;
+	 if ((!ghost || (uid != -1))&& !smallPt) counter++;
  
   }
 
   return counter;
 }
+
+Int_t StJet::GenNumberOfMCCons(const bool smallPtCut = true)const{
+//ghost = true => consider even ghosts:
+//smallPtCut = true => pt cut on real particles
+
+  Int_t counter = 0;  
+  for (vector<fastjet::PseudoJet>::const_iterator particle = fJetConstit.begin(); particle != fJetConstit.end(); ++particle)
+  {
+    
+    	 Int_t uid = particle->user_index();
+    	 bool smallPt = smallPtCut && (particle->perp() < 0.001);
+	 if (abs(uid) > 9999 && !smallPt) counter++;
+ 
+  }
+
+  return counter;
+}
+
+
 
 
 /**

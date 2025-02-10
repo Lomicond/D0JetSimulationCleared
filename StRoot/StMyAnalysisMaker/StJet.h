@@ -160,7 +160,8 @@ public:
   Double_t GetXi(const StVParticle *trk) const;
   Double_t GetXi(const Double_t trkPx, const Double_t trkPy, const Double_t trkPz) const;
   Double_t GetAngularityLambda(const Double_t &kappa, const Double_t &alpha, const Double_t &jetRadius) const;
-  Int_t GenNumberOfCons(const bool ghosts) const;
+  Int_t GenNumberOfCons(const bool ghosts, const bool smallPtCut) const;
+  Int_t GenNumberOfMCCons(const bool smallPtCut) const;
   // Other service methods // FIXME
   void GetMomentum(TLorentzVector &vec) const;
   Double_t DeltaR(const StVParticle *part) const;

@@ -30,6 +30,13 @@ struct StJetTreeStruct
     vector<double> primaryvertex;
     vector<double> primaryvertexerror;
 
+
+    float corrPsi2;
+    float Psi2;
+    float Q1_vec;
+    float Q2_vec;
+    float Q1_vec_rec;
+    float Q2_vec_rec;
     float maxtrackpt;
     float maxtowerEt;
 
@@ -46,6 +53,12 @@ struct StJetTreeStruct
     float jethighesttrackpt;
     int numberofconstituents;
 
+ float jetpt_t[5][5];
+ float alpha11_t[5][5];
+ float nOfAllConst[5][5];
+ float nOfAllMcConst[5][5];
+ float MomDisp[5][5];
+ 
     float d0z;
     float d0mass;
     float d0pt;
@@ -80,57 +93,73 @@ struct StJetTreeStruct
 
     void Clear()
     {
-        runid = 0;
-        eventid = 0;
-        refmult = 0;
-        grefmult = 0;
-        centrality = 0;
-        refcorr2 = 0;
-        mcrefmult = 0;
-        weight = 0;
+        runid = -999;
+        eventid = -999;
+        refmult = -999;
+        grefmult = -999;
+        centrality = -999;
+        refcorr2 = -999;
+        mcrefmult = -999;
+        weight = -999;
         triggers.clear();
         primaryvertex.clear();
         primaryvertexerror.clear();
 
-        maxtrackpt = 0;
-        maxtowerEt = 0;
+        maxtrackpt = -999;
+        maxtowerEt = -999;
 
-        jetpt = 0;
-        jetcorrectedpt = 0;
-        jeteta = 0;
-        jetphi = 0;
+        jetpt = -999;
+        jetcorrectedpt = -999;
+        jeteta = -999;
+        jetphi = -999;
 
-        jetarea = 0;
-        jetradius = 0;
-        jetenergy = 0;
-        jetnef = 0;
-        fRhoValforjet = 0;
-        fSigValforjet = 0;
-        jethighesttrackpt = 0;
+        jetarea = -999;
+        jetradius = -999;
+        jetenergy = -999;
+        jetnef = -999;
+        fRhoValforjet = -999;
+        fSigValforjet = -999;
+        jethighesttrackpt = -999;
 
-        numberofconstituents = 0;
+        numberofconstituents = -999;
 
-        d0z = 0;
-        d0mass = 0;
-        d0pt = 0;
-        d0phi = 0;
-        d0eta = 0;
+        d0z = -999;
+        d0mass = -999;
+        d0pt = -999;
+        d0phi = -999;
+        d0eta = -999;
 
-        pionpt = 0;
-        pioneta = 0;
-        pionphi = 0;
-        pioncharge = 0;
+        pionpt = -999;
+        pioneta = -999;
+        pionphi = -999;
+        pioncharge = -999;
 
-        kaonpt = 0;
-        kaoneta = 0;
-        kaonphi = 0;
-        kaoncharge = 0;
+        kaonpt = -999;
+        kaoneta = -999;
+        kaonphi = -999;
+        kaoncharge = -999;
 
-        lambda_1_1 = 0;
-        lambda_1_1half = 0;
-        lambda_1_2 = 0;
-        lambda_1_3 = 0;
-        dispersion = 0;
+	lambda_1_half = -999;
+        lambda_1_1 = -999;
+        lambda_1_1half = -999;
+        lambda_1_2 = -999;
+        lambda_1_3 = -999;
+        dispersion = -999;
+        corrPsi2 = -999;
+        Q1_vec = -999;
+        Q2_vec = -999;
+        
+        //Parama
+        for (int ind1 = 0; ind1 < 9; ind1++){
+                for (int ind2 = 0; ind2 < 1; ind2++){
+		 	jetpt_t[ind1][ind2] = -999;
+	 		alpha11_t[ind1][ind2] = -999;
+	 		nOfAllConst[ind1][ind2] = -999;
+			nOfAllMcConst[ind1][ind2] = -999;
+			MomDisp[ind1][ind2] = -999;
+		}
+        }
+        
     }
 };
 
