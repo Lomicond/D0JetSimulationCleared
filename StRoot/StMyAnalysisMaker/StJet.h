@@ -137,6 +137,15 @@ public:
   Double_t MaxPartPt() const { return fMaxCPt < fMaxNPt ? fMaxNPt : fMaxCPt; }
   Double_t PtSub() const { return fPtSub; }
   Double_t PtSubVect() const { return fPtSubVect; }
+  Double_t GetActualShapeL11() const {return fJetShapeCorrL11;}
+  Double_t GetActualShapeL11half() const {return fJetShapeCorrL11half;}
+  Double_t GetActualShapeL12() const {return fJetShapeCorrL12;}  
+  Double_t GetActualShapeL13() const {return fJetShapeCorrL13;}
+  Double_t GetActualShapeL1half() const {return fJetShapeCorrL1half;}
+  Double_t GetActualShapeDisp() const {return fJetShapeCorrDisp;}
+        
+  Double_t JetShapeCorrAng() const {return fJetShapeCorrAng;}
+  
 
   // Background subtraction
   Double_t PtSub(Double_t rho, Bool_t save = kFALSE);
@@ -162,6 +171,9 @@ public:
   Double_t GetAngularityLambda(const Double_t &kappa, const Double_t &alpha, const Double_t &jetRadius) const;
   Int_t GenNumberOfCons(const bool ghosts, const bool smallPtCut) const;
   Int_t GenNumberOfMCCons(const bool smallPtCut) const;
+  void GetMomentumOfConst(TH2D* hMcJetConstMom) const;
+  void GetThetaOfConst(TH2D* hMcJetConstTheta) const;
+  Double_t GetShapeCorrAngular() const;
   // Other service methods // FIXME
   void GetMomentum(TLorentzVector &vec) const;
   Double_t DeltaR(const StVParticle *part) const;
@@ -234,6 +246,13 @@ public:
 
   // TEST =========================
   void SetJetConstituents(std::vector<fastjet::PseudoJet> n) { fJetConstit = n; }
+  void SetJetShapeCorrL11(Double_t hodnota) {fJetShapeCorrL11 = hodnota;}
+  void SetJetShapeCorrL11half(Double_t hodnota) {fJetShapeCorrL11half = hodnota;}
+  void SetJetShapeCorrL12(Double_t hodnota) {fJetShapeCorrL12 = hodnota;}
+  void SetJetShapeCorrL13(Double_t hodnota) {fJetShapeCorrL13 = hodnota;}
+  void SetJetShapeCorrL1half(Double_t hodnota) {fJetShapeCorrL1half = hodnota;}
+  void SetJetShapeCorrDisp(Double_t hodnota) {fJetShapeCorrDisp = hodnota;}
+
   // const std::vector<fastjet::PseudoJet>&  GetInputVectors()    const { return fInputVectors;               }
   const std::vector<fastjet::PseudoJet> &GetJetConstituents() const { return fJetConstit; }
 
@@ -303,6 +322,14 @@ protected:
   std::vector<TLorentzVector> fGhosts; //!<! Vector containing the ghost particles
 
   std::vector<fastjet::PseudoJet> fJetConstit; //!<! Vector containing the jet constituents
+  
+  Double_t fJetShapeCorrAng;
+  Double_t fJetShapeCorrL11;
+  Double_t fJetShapeCorrL11half;
+  Double_t fJetShapeCorrL12;
+  Double_t fJetShapeCorrL13;
+  Double_t fJetShapeCorrL1half;
+  Double_t fJetShapeCorrDisp;
 
   StJetShapeProperties *fJetShapeProperties; //!<! Pointer to the jet shape properties
 

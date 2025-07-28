@@ -53,17 +53,29 @@ struct StJetTreeStruct
     float jethighesttrackpt;
     int numberofconstituents;
 
- float jetpt_t[5][5];
- float alpha11_t[5][5];
- float nOfAllConst[5][5];
- float nOfAllMcConst[5][5];
- float MomDisp[5][5];
+//Parama
+ float jetpt_t[4][1];
+ float alpha10half_t[4][1];
+ float alpha11_t[4][1];
+ float alpha11half_t[4][1];
+ float alpha12_t[4][1];
+ float alpha13_t[4][1];
+ float nOfAllConst[4][1];
+ float nOfAllMcConst[4][1];
+ float MomDisp[4][1];
+ float D0z_t[4][1];
+ 
+
+ float shapeAlpha11;
+ // 0 
+
  
     float d0z;
     float d0mass;
     float d0pt;
     float d0phi;
     float d0eta;
+    float d0DeltaR;
 
     float pionpt;
     float pioneta;
@@ -81,6 +93,13 @@ struct StJetTreeStruct
     float lambda_1_2;
     float lambda_1_3;
     float dispersion;
+    
+    float shapeLambda_1_half;
+    float shapeLambda_1_1;
+    float shapeLambda_1_1half;
+    float shapeLambda_1_2;
+    float shapeLambda_1_3;
+    float shapeDispersion;
 
     float mTrackID[ConstMax];
     float mTrackPt[ConstMax];
@@ -120,7 +139,12 @@ struct StJetTreeStruct
         fRhoValforjet = -999;
         fSigValforjet = -999;
         jethighesttrackpt = -999;
-
+        shapeLambda_1_half = -999;
+        shapeLambda_1_1 = -999;
+        shapeLambda_1_1half = -999;
+        shapeLambda_1_2 = -999;
+        shapeLambda_1_3 = -999;
+        shapeDispersion = -999;
         numberofconstituents = -999;
 
         d0z = -999;
@@ -128,6 +152,7 @@ struct StJetTreeStruct
         d0pt = -999;
         d0phi = -999;
         d0eta = -999;
+        d0DeltaR = -999;
 
         pionpt = -999;
         pioneta = -999;
@@ -149,11 +174,18 @@ struct StJetTreeStruct
         Q1_vec = -999;
         Q2_vec = -999;
         
+        shapeAlpha11 = -999;
+        
         //Parama
-        for (int ind1 = 0; ind1 < 9; ind1++){
+        for (int ind1 = 0; ind1 < 4; ind1++){
                 for (int ind2 = 0; ind2 < 1; ind2++){
 		 	jetpt_t[ind1][ind2] = -999;
-	 		alpha11_t[ind1][ind2] = -999;
+		 	D0z_t[ind1][ind2] = -999;
+	 		alpha10half_t[ind1][ind2] = -999;	
+	 		alpha11_t[ind1][ind2] = -999;	 		
+	 		alpha11half_t[ind1][ind2] = -999;
+	 		alpha12_t[ind1][ind2] = -999;	
+	 		alpha13_t[ind1][ind2] = -999;		
 	 		nOfAllConst[ind1][ind2] = -999;
 			nOfAllMcConst[ind1][ind2] = -999;
 			MomDisp[ind1][ind2] = -999;

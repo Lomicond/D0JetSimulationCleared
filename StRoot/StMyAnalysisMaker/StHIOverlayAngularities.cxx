@@ -17,6 +17,7 @@
 #include "TRandom.h"
 #include "TRandom3.h"
 #include "TVector3.h"
+#include "TEfficiency.h"
 
 // STAR includes
 #include "StRoot/StPicoEvent/StPicoDst.h"
@@ -119,6 +120,7 @@ ClassImp(StHIOverlayAngularities)
   fgAlpha1 = 0;
   fgAlpha2 = 0;
   fPhiBgModulation = false;
+  fShapeSubtraction = false;
   fQ_1 = -999;
   fQ_2 = -999;
   fPsi_2 = -999;
@@ -222,29 +224,109 @@ Int_t StHIOverlayAngularities::Init()
 
   // histograms
   //=======================================================================================================//
-  hRecoJetPt = new TH1D("hRecoJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
-  hMcJetPt = new TH1D("hMcJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
-  hMcRecoJetPt = new TH1D("hMcRecoJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
-  hMcD0Pt = new TH1D("hMcD0Pt", "; D_{0} p_{t}, GeV/c; Counts", 200, 0, 30);
-  hMcRecoD0Pt = new TH1D("hMcRecoD0Pt", "; D_{0} p_{t}, GeV/c; Counts", 200, 0, 30);
-  hMcJetZ = new TH1D("hMcJetZ", "; z;  Counts", 200, -1, 2);
-  hRecoJetZ = new TH1D("hRecoJetZ", "; z;  Counts", 200, -1, 2);
+  	// Event histograms:
+	hVtxZ = new TH1D("hVtxZ", ";PVtx.z() [cm]; Count", 100, -10, 10);
+	hVtxR = new TH2D("hVtxR", ";PVtx.x() [cm]; PVtx.y() [cm]", 100, -3, 3, 100, -3, 3);
+	hVzDiff = new TH1D("hVzDiff", "V_{z} - V_{z}^{VPD};V_{z} - V_{z}^{VPD} [cm];Count", 80, -4.0, 4.0);
+	hCentrality = new TH1D("hCentrality", ";C_{ID}", 9, -0.5, 8.5);
+	hCentralityW = new TH1D("hCentralityW", ";C_{ID}", 9, -0.5, 8.5);
+	
+	//Mc event
+	hMcJetConstMom            = new TH2D("hMcJetConstMom", "Mc D0 jet constituent momementum, w/o D^{0};p_{T_Jet} [GeV/c];p_{T,i} [GeV/c]", 100, 0, 40, 350, 0, 35); 
+	//hMcJetConstMom5GeV        = new TH2D("hMcJetConstMom5GeV", "Mc D0 jet (p_{T,Jet} > 5 GeV/c) constituent momentum, w/o D^{0};p_{z} [GeV/c];p_{T} [GeV/c]", 100, -30, 30, 350, 0, 35); 
+	hMcJetConstTheta	= new TH2D("hMcJetConstTheta", "Mc D0 jet constituent theta, w/o D^{0};p_{T_Jet} [GeV/c];#theta_{i}", 100, 0, 40, 300, 0, TMath::Pi());
+	hPureMcNeutralEtaPhi         = new TH2D("hPureMcNeutralEtaPhi",      "Neutral particles from MC w/o bad tower cut #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 100, -1.1, 1.1);
+	
+	//Jet constituents:
+	hJetTracksDedx           = new TH2D("hJetTracksDedx",           "Track dE/dx vs signed |p|; sign(q) #times |p| [GeV/c];dE/dx [keV/cm]", 200, -4, 4, 400, 0, 20);
+	hJetTracksDedxAfterCuts  = new TH2D("hJetTracksDedxAfterCuts",  "Track dE/dx vs signed |p| (after cuts);sign(q) #times |p| [GeV/c];dE/dx [keV/cm]", 400, -4, 4, 200, 0, 20);
+	hJetTracksPt             = new TH1D("hJetTracksPt",         "Jet charged constituent p_{T};p_{T} [GeV/c];Count", 200, 0, 40);
+	hJetTracksEtaPhi         = new TH2D("hJetTracksEtaPhi",      "Jet charged constituents #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 100, -1.1, 1.1);
+	hJetTracksNHitsFit       = new TH1D("hJetTracksNHitsFit",     "Jet charged constituents nHitsFit;nHitsFit;Count", 51, -0.5, 50.5);
+	hJetTracksNHitsRatio     = new TH1D("hJetTracksNHitsRatio",   "Jet charged constituents nHitsRatio;nHitsRatio;Count", 101, 0.0, 1.01);
+	hJetTracksDCA            = new TH1D("hJetTracksDCA",           "Jet charged constituents DCA;DCA [cm];Count", 100, 0, 4);
+	 
+	hJetNeutralPt         = new TH1D("hJetNeutralPt",        "Jet neutral constituent p_{T};p_{T} [GeV/c];Count", 200, 0, 40);
+	hJetNeutralEtaPhi     = new TH2D("hJetNeutralEtaPhi",    "Jet neutral constituent #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 100, -1.1, 1.1);
+	hJetNeutralEtBefAftHC = new TH2D("hJetNeutralEtBefAftHC", "Tower E_{T} before vs after HC;E_{T}^{before} [GeV];E_{T}^{after} [GeV]", 350, 0, 35, 350, 0, 35);
+	hJetNeutralECalibBefAft = new TH2D("hJetNeutralECalibBefAft","Tower E before vs after calibration;E^{before calib} [GeV];E^{after calib} [GeV]", 350, 0, 35, 350, 0, 35);
+	
+	hJetConstCharge = new TH1D("hJetConstCharge", "Jet constituent charge;charge;Count", 3, -1.5, 1.5);
+	hJetConstRapPhi = new TH2D("hJetConstRapPhi", "Jet constituent (w/o D^{0}) y vs #phi;#phi;rapidity", 120, -TMath::Pi(), TMath::Pi(), 240, -1.2, 1.2);
+	hJetConstRapPhiICS = new TH2D("hJetConstRapPhiICS", "Jet constituent (w/o D^{0}) y vs #phi after ICS;#phi;rapidity", 120, -TMath::Pi(), TMath::Pi(), 240, -1.2, 1.2);
+	hJetConstEtaPhi = new TH2D("hJetConstEtaPhi", "Jet constituent (w/o D^{0}) #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 200, -5, 5);
+	hJetConstEtaPhiICS = new TH2D("hJetConstEtaPhiICS", "Jet constituent (w/o D^{0}) #eta vs #phi after ICS;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 200, -5, 5);
+	hJetConstPt = new TH1D("hJetConstPt", "Jet constituent (w/o D^{0}); p_{T} [GeV/c];Count", 350, 0, 35);
+	hJetConstPtICS = new TH1D("hJetConstPtICS", "Jet constituent (w/o D^{0}) after ICS; p_{T} [GeV/c];Count", 350, 0, 35);
+	hJetMcRecoTracksPt             = new TH1D("hJetMcRecoTracksPt",         "Jet mc reco charged constituent p_{T};p_{T} [GeV/c];Count", 200, 0, 40);
+	hJetMcRecoTracksEtaPhi         = new TH2D("hJetMcRecoTracksEtaPhi",      "Jet mc reco charged constituents #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 100, -1.1, 1.1);
 
+	hJetMcRecoTracksNHitsFit       = new TH1D("hJetMcRecoTracksNHitsFit",     "Jet mc reco charged constituents nHitsFit;nHitsFit;Count", 51, -0.5, 50.5);
+	hJetMcRecoTracksNHitsRatio     = new TH1D("hJetMcRecoTracksNHitsRatio",   "Jet mc reco charged constituents nHitsRatio;nHitsRatio;Count", 101, 0.0, 1.01);
+	hJetMcRecoTracksDCA            = new TH1D("hJetMcRecoTracksDCA",           "Jet mc reco charged constituents DCA;DCA [cm];Count", 100, 0, 4);
+  
+  	hJetMcRecoNeutralPt         = new TH1D("hJetMcRecoNeutralPt",        "Jet mc reco neutral constituent p_{T};p_{T} [GeV/c];Count", 200, 0, 40);
+	hJetMcRecoNeutralEtaPhi     = new TH2D("hJetMcRecoNeutralEtaPhi",    "Jet mc reco neutral constituent #eta vs #phi;#phi;#eta", 120, -TMath::Pi(), TMath::Pi(), 100, -1.1, 1.1);
+	hJetMcRecoNeutralEtBefAftHC = new TH2D("hJetMcRecoNeutralEtBefAftHC", "Mc reco tower E_{T} before vs after HC;E_{T}^{before} [GeV];E_{T}^{after} [GeV]", 350, 0, 35, 350, 0, 35);
+        
+        hJetMcRecoConstCharge = new TH1D("hJetMcRecoConstCharge", "Jet mc reco constituent charge;charge;Count", 3, -1.5, 1.5);
+        hFractionNeutralToJetPt = new TH1D("hFractionNeutralToJetPt", "; Fraction of Neutral to Jet p_{t}; Counts", 200, 0, 1);
+        
+        effJetRec00_10 = new TEfficiency("effJetRec00_10","Percentage of rec. mc jets C = 00-10%; Jet p_{T} [GeV/c];Efficiency",200,0,40);
+        effJetRec10_40 = new TEfficiency("effJetRec10_40","Percentage of rec. mc jets C = 10-40%; Jet p_{T} [GeV/c];Efficiency",200,0,40);
+        effJetRec40_80 = new TEfficiency("effJetRec40_80","Percentage of rec. mc jets C = 40-80%; Jet p_{T} [GeV/c];Efficiency",200,0,40);
+
+
+	etaRecoTrue00_10 = new TH2D("etaRecoTrue00_10","D0 jet eta reco vs true; #eta^{reco}_{Jet};#eta^{true}_{Jet}",300,-1.5,1.5,300,-1.5,1.5);
+	etaRecoTrue10_40 = new TH2D("etaRecoTrue10_40","D0 jet eta reco vs true; #eta^{reco}_{Jet};#eta^{true}_{Jet}",300,-1.5,1.5,300,-1.5,1.5);
+	etaRecoTrue40_80 = new TH2D("etaRecoTrue40_80","D0 jet eta reco vs true; #eta^{reco}_{Jet};#eta^{true}_{Jet}",300,-1.5,1.5,300,-1.5,1.5);
+
+        //Neutral particles hadronic correction:
+	hJetHadrCorrNHitsFit   = new TH1D("hJetHadrCorrNHitsFit",   "Hadron. corr. track nHitsFit;nHitsFit;Count", 51, -0.5, 50.5);
+	hJetHadrCorrNHitsRatio = new TH1D("hJetHadrCorrNHitsRatio", "Hadron. corr. track nHitsRatio;nHitsRatio;Count", 101, 0.0, 1.01);
+	hJetHadrCorrDcaZ       = new TH1D("hJetHadrCorrDcaZ",       "Hadron. corr. track DCA_{z};DCA_{z} [cm];Count", 100, 0, 4);
+	hJetHadrCorrEtaVsPt    = new TH2D("hJetHadrCorrEtaVsPt",    "Hadron. corr. track #eta vs p_{T};p_{T} [GeV/c];#eta", 200, 0, 40, 150, -1.5, 1.5);
+	hJetHadrCorrE          = new TH1D("hJetHadrCorrE",    "Hadron. corr. track energy;E [GeV];Count", 200, 0, 40);
+	
+	hResponseJetPt             = new TH2D("hResponseJetPt", "hResponseJetPt; p_{T,Jet}^{reco} [GeV/c]; p_{T,Jet}^{true} [GeV/c]", 200, 0, 50, 200, 0, 50);
+	hResponseJetD0Z            = new TH2D("hResponseJetD0Z", "hResponseJetD0Z; z^{reco}; z^{true}", 200, 0, 1.01, 200, 0, 1.01);
+	hResponseJetNConst         = new TH2D("hResponseJetNConst", "hResponseJetNConst; N_{const}^{reco}; N_{const}^{true}", 61, -0.5, 60.5, 61, -0.5, 60.5);
+	hResponseJetLambda1_0_5    = new TH2D("hResponseJetLambda1_0_5", "hResponseJetLambda1_0_5; #lambda^{1, reco}_{0.5}; #lambda^{1, true}_{0.5}", 200, 0, 1.5, 200, 0, 1.5);
+	hResponseJetLambda1_1      = new TH2D("hResponseJetLambda1_1", "hResponseJetLambda1_1; #lambda^{1, reco}_{1}; #lambda^{1, true}_{1}", 200, 0, 1.5, 200, 0, 1.5);
+	hResponseJetLambda1_1_5    = new TH2D("hResponseJetLambda1_1_5", "hResponseJetLambda1_1_5; #lambda^{1, reco}_{1.5}; #lambda^{1, true}_{1.5}", 200, 0, 1.5, 200, 0, 1.5);
+  	hResponseJetLambda1_2      = new TH2D("hResponseJetLambda1_2", "hResponseJetLambda1_2; #lambda^{1, reco}_{2}; #lambda^{1, true}_{2}", 200, 0, 1.5, 200, 0, 1.5);
+  	hResponseJetLambda1_3      = new TH2D("hResponseJetLambda1_3", "hResponseJetLambda1_3; #lambda^{1, reco}_{3}; #lambda^{1, true}_{3}", 200, 0, 1.5, 200, 0, 1.5);
+  	hResponseJetMomDisp  = new TH2D("hResponseJetMomDisp", "hResponseJetMomDisp; p^{D, reco}_{T}; p^{D, true}_{T}", 200, 0, 1.01, 200, 0, 1.01);
+  	hResponseJetD0DeltaR  = new TH2D("hResponseJetD0DeltaR", "hResponseJetD0DeltaR; #Delta R_{D^{0}}^{reco}; #Delta R_{D^{0}}^{true}", 200, 0, 5, 200, 0, 5);
+  	hResponseJetD0Pt     = new TH2D("hResponseJetD0Pt", "D0 response in jet;   p_{T}^{D^{0}, reco} [GeV/c]; p_{T}^{D^{0}, true} [GeV/c]", 200, 0, 12, 200, 0, 12);
+  /*
+	  hRecoJetPt = new TH1D("hRecoJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
+	  hMcJetPt = new TH1D("hMcJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
+	  hMcRecoJetPt = new TH1D("hMcRecoJetPt", "; Jet p_{t}, GeV/c; Counts", 200, 0, 30);
+	  hMcD0Pt = new TH1D("hMcD0Pt", "; D_{0} p_{t}, GeV/c; Counts", 200, 0, 30);
+	  hMcRecoD0Pt = new TH1D("hMcRecoD0Pt", "; D_{0} p_{t}, GeV/c; Counts", 200, 0, 30);
+	  hMcJetZ = new TH1D("hMcJetZ", "; z;  Counts", 200, -1, 2);
+	  hRecoJetZ = new TH1D("hRecoJetZ", "; z;  Counts", 200, -1, 2);
+*/
+/*
   hMcD0PtMcRecoD0Pt = new TH2D("hMcD0PtMcRecoD0Pt", ";  Mc D_{0} p_{t}, GeV/c; Reco D_{0}  p_{t}, GeV/c", 200, -5, 30, 200, 0, 30);
   hRecoJetPtMcJetPt = new TH2D("hRecoJetPtMcJetPt", "; HI Reco Jet p_{t}, GeV/c;  Mc Jet p_{t}, GeV/c", 200, -5, 30, 200, 0, 30);
   hRecoJetZMcJetZ = new TH2D("hRecoJetZMcJetZ", "; HI Reco Jet z;  Mc Jet z", 200, -1, 2, 200, -1, 2);
+*/
 
-  fractionNeutralToJetPt = new TH1D("fractionNeutralToJetPt", "; Fraction of Neutral to Jet p_{t}; Counts", 200, 0, 1);
 
   //=======================================================================================================//
 
-  TFile f("/star/u/droy1/Y2019/STAR/Momentum_resolution_SL16d.root");
-  fPionMomResolution = (TF1 *)f.Get("fPion")->Clone("fPion");
-  fKaonMomResolution = (TF1 *)f.Get("fKaon")->Clone("fKaon");
-  fProtonMomResolution = (TF1 *)f.Get("fProton")->Clone("fProton");
+//  TFile f("/star/u/droy1/Y2019/STAR/Momentum_resolution_SL16d.root");
+  TFile *f;
+  f = new TFile("StRoot/StMyAnalysisMaker/Files/Momentum_resolution_Run14.root");
 
-  TFile effweight("/star/u/droy1/Y2019/STAR/EffWeightsInCentralityBins.root");
+  fPionMomResolution = (TF1 *)f->Get("fPion")->Clone("fPion");
+  fKaonMomResolution = (TF1 *)f->Get("fKaon")->Clone("fKaon");
+  fProtonMomResolution = (TF1 *)f->Get("fProton")->Clone("fProton");
 
+//  TFile effweight("/star/u/droy1/Y2019/STAR/EffWeightsInCentralityBins.root");
+  TFile effweight("StRoot/StMyAnalysisMaker/Files/EffWeightsInCentralityBins.root");
   fPionWeight[0] = (TGraph *)effweight.Get("Pion_0_10");
   fKaonWeight[0] = (TGraph *)effweight.Get("Kaon_0_10");
   fProtonWeight[0] = (TGraph *)effweight.Get("Proton_0_10");
@@ -307,6 +389,9 @@ Int_t StHIOverlayAngularities::Init()
 
   // setup fj wrapper
   fjw = new StFJWrapper("HIOverlay", "HIOverlay");
+  fjw->SetHJetConstRapPhiICS(hJetConstRapPhiICS);
+  fjw->SetHJetConstEtaPhiICS(hJetConstEtaPhiICS);
+  fjw->SetHJetConstPtICS(hJetConstPtICS);
   fjw->SetAreaType(fastjet::active_area_explicit_ghosts);
   fjw->SetStrategy(strategy);
   fjw->SetGhostArea(fGhostArea);
@@ -498,17 +583,19 @@ paramStr += TString::Format("  Jets\n"
 
 // Background estimation
 //Parama
-/*
+
 paramStr += TString::Format("  Background estimation\n"
               "Massive particles? %s\n"
               "alpha_1: %.3f alpha_2: %.3f\n",
-              fMassiveAll ? "true" : "false", fgAlpha1, fgAlpha2);*/
-              
+              fMassiveAll ? "true" : "false", fgAlpha1, fgAlpha2);
+ /*             
               paramStr += TString::Format("  Background estimation\n"
               "Massive particles? %s\n"
               "alpha_1: %.3f\n",
               fMassiveAll ? "true" : "false", fgAlpha1);
-              
+   */
+ paramStr += "0_0: 4it, R = 0.05; 1_0: 3it, R = 0.125; 2_0: 2it, R = 0.1-0.175; 3_0: 2it, R = 0.15-0.1 \n";       
+ paramStr += "Default one: 2it, 0.15, 0.2 \n";                 
  paramStr += TString::Format("Background phi modulation? %s\n",
               fPhiBgModulation ? "true" : "false");             
               
@@ -516,13 +603,96 @@ paramStr += TString::Format("  Background estimation\n"
 
     ////////-------------------------------------------------------------------------------------------------------------
     infoList->Add(new TObjString(paramStr));
+    
+    TDirectory* dirEvent = fout->mkdir("event");
+    dirEvent->cd();
+    hVtxZ->Write();
+    hVtxR->Write();
+    hVzDiff->Write();
+    hCentrality->Write();
+    hCentralityW->Write();
+    fout->cd();
+
+    //Mc event:
+    	TDirectory* dirMcEvent = fout->mkdir("mcEvent");
+    	dirMcEvent->cd();
+    	hPureMcNeutralEtaPhi->Write();
+    	hMcJetConstMom->Write();
+    	hMcJetConstTheta->Write();
+	//hMcJetConstMom5GeV->Write();
+	fout->cd();
+
+    //Jet constituents:
+	TDirectory* dirJetConstituents = fout->mkdir("jetConstituents");
+	dirJetConstituents->cd();
+	hJetTracksDedx->Write();
+	hJetTracksDedxAfterCuts->Write();
+	hJetTracksPt->Write();
+	hJetTracksEtaPhi->Write();
+	hJetTracksNHitsFit->Write();
+	hJetTracksNHitsRatio->Write();
+	hJetTracksDCA->Write();
+        hJetMcRecoTracksPt->Write();
+	hJetMcRecoTracksEtaPhi->Write();
+	hJetMcRecoTracksNHitsFit->Write();
+	hJetMcRecoTracksNHitsRatio->Write();
+	hJetMcRecoTracksDCA->Write();
+	hJetNeutralPt->Write();
+	hJetNeutralEtaPhi->Write();
+	hJetNeutralEtBefAftHC->Write();
+	hJetNeutralECalibBefAft->Write();
+	hJetMcRecoNeutralPt->Write();
+	hJetMcRecoNeutralEtaPhi->Write();
+	hJetMcRecoNeutralEtBefAftHC->Write();
+	hJetConstCharge->Write();
+	hJetConstEtaPhi->Write();
+	hJetConstEtaPhiICS->Write();  
+	hJetConstRapPhi->Write();
+	hJetConstRapPhiICS->Write();   
+	hJetConstPt->Write();
+	hJetConstPtICS->Write();  
+	hJetMcRecoConstCharge->Write();
+	hFractionNeutralToJetPt->Write();
+	effJetRec00_10->Write();
+	effJetRec10_40->Write();
+	effJetRec40_80->Write();
+	etaRecoTrue00_10->Write();
+	etaRecoTrue10_40->Write();
+	etaRecoTrue40_80->Write();
+	fout->cd();
+
+   //Neutral particles hadronic correction:
+   TDirectory* dirHadronCorr = fout->mkdir("hadronCorr");
+   dirHadronCorr->cd();
+   hJetHadrCorrEtaVsPt->Write();
+   hJetHadrCorrE->Write();
+   hJetHadrCorrNHitsFit->Write();
+   hJetHadrCorrNHitsRatio->Write();
+   hJetHadrCorrDcaZ->Write();
+   fout->cd();
+   
+   
+   TDirectory* dirResponseMatrix = fout->mkdir("responseMatrix");
+   dirResponseMatrix->cd();
+   hResponseJetPt->Write();
+   hResponseJetD0Z->Write();
+   hResponseJetNConst->Write();
+   hResponseJetLambda1_0_5->Write();
+   hResponseJetLambda1_1->Write();
+   hResponseJetLambda1_1_5->Write();
+   hResponseJetLambda1_2->Write();
+   hResponseJetLambda1_3->Write();
+   hResponseJetMomDisp->Write();
+   hResponseJetD0DeltaR->Write();
+   hResponseJetD0Pt->Write();
+   fout->cd();
+
     outputTree->Write();
 
-
-
+/*
     // write all histograms
     hRecoJetPt->Write();
-    fractionNeutralToJetPt->Write();
+
     hMcJetPt->Write();
     hMcRecoJetPt->Write();
     hMcD0Pt->Write();
@@ -531,7 +701,8 @@ paramStr += TString::Format("  Background estimation\n"
     hRecoJetZ->Write();
     hMcD0PtMcRecoD0Pt->Write();
     hRecoJetPtMcJetPt->Write();
-    hRecoJetZMcJetZ->Write();
+    hRecoJetZMcJetZ->Write();*/
+   fout->cd();
 
     // fout->Write();
     fout->Close();
@@ -737,6 +908,20 @@ Int_t StHIOverlayAngularities::Make()
   //Loadig of the GRefMultCorr information
   mGRefMultCorrUtil->init(fRunNumber);
   mGRefMultCorrUtil->initEvent(mPicoDst->event()->grefMult(),zVtx,mPicoDst->event()->ZDCx()) ;
+
+/*  
+  for (int i = 1; i < 5000; i++){
+
+
+    mGRefMultCorrUtil->initEvent(i,zVtx,mPicoDst->event()->ZDCx()) ;
+    cout << mGRefMultCorrUtil->getCentralityBin9() << " " << i << endl;
+  } 
+      cout << fRunNumber << " ce " << endl;
+  cout << "ZDCx:" << mPicoDst->event()->ZDCx() << endl;
+  cout << "zVtx: " << zVtx << endl;
+  cout << "    mPicoDst->event()->eventId(); " <<      mPicoDst->event()->eventId() << endl; 
+  exit(1);
+  */
   
   //Check if the event is in a bad run (due to centrality estimation)
   if (mGRefMultCorrUtil->isBadRun(fRunNumber)) return kStOK;
@@ -763,7 +948,7 @@ Int_t StHIOverlayAngularities::Make()
     centralitybinforefficiency = 0;
   else if (centrality == 4 || centrality == 5 || centrality == 6 ) // 10-40%
     centralitybinforefficiency = 1;
-  else if (centrality == 0 || centrality == 1 || centrality == 2 || centrality == 3 || centrality == 4 ) // 40-80%
+  else if (centrality == 0 || centrality == 1 || centrality == 2 || centrality == 3 ) // 40-80%
     centralitybinforefficiency = 2;
     
 
@@ -771,9 +956,15 @@ Int_t StHIOverlayAngularities::Make()
   // ============================ end of CENTRALITY ============================== //
 
     //Is it a good run?
-  bool isGoodRun = goodRun2014.find(fRunNumber) != goodRun2014.end();
-  if (!isGoodRun) return kStOK;
-  
+  //bool isGoodRun = goodRun2014.find(fRunNumber) != goodRun2014.end();
+    //2014 good run list
+  Bool_t isBadRun = false;  
+  if (AllBadRunList2014.count(fRunNumber)) {
+      isBadRun = true;
+      //cout << "bad" << endl;
+  }
+  //if (!isGoodRun) return kStOK;
+  if (isBadRun) return kStOK;
 
   //Function checks if the event is triggered by the MB trigger
   ////set<Int_t> triggers = {450005, 450015, 450025, 450050, 450060}; // Run14_AuAu200
@@ -804,6 +995,12 @@ Int_t StHIOverlayAngularities::Make()
   //Checking vzVpdVz
   if (abs(zVtx - zVtx_VPD) > fEventVtxVpdVzMaxCut) return kStOk;
   
+  //Filling events histograms
+  hVtxZ->Fill(zVtx);
+  hVtxR->Fill(mVertex.x(),mVertex.y());
+  hVzDiff->Fill(zVtx - zVtx_VPD);
+  hCentrality->Fill(centrality);
+  hCentralityW->Fill(centrality,fCentralityWeight);
   
   /////////////////
   CalculateEventPlane();
@@ -813,6 +1010,8 @@ Int_t StHIOverlayAngularities::Make()
   ReadTreeMc();                                // load fMCPico + tree variables
   Int_t nMcEvents = fMCPico->GetEntriesFast(); // get number of events
 
+
+ 
   Int_t counterEvent = 0;
   Int_t eventsconsidered = 0; // different with counterEvent due to multiple events with D0s in them
   vector<Int_t> randomEventList;
@@ -864,7 +1063,7 @@ Int_t StHIOverlayAngularities::Make()
     
     matchedpionids.clear();
     matchedkaonids.clear();
-
+ //cout << "McTrack_: " << McTrack_<<endl;
     //Loop over all McTracks
     for (Int_t iMcTrack = 0; iMcTrack < McTrack_; iMcTrack++) {
    
@@ -1092,6 +1291,7 @@ Int_t StHIOverlayAngularities::Make()
       ////cerr << "MC" << " " << iD0 << endl;
       fjw->Clear();
       fjw->SetCentrality(fCentrality);
+      fjw->SetCentralityW(fCentralityWeight);
       fjw->SetBackgroundSub(kFALSE);
       fjw->SetMassiveTest(fMassiveAll);
       fjw->SetAlpha1(fgAlpha1);
@@ -1144,15 +1344,17 @@ Int_t StHIOverlayAngularities::Make()
       // Make the jets here. If they are not what we want them to be, discard the whole event and keep going.
 
       StJet *jetMc = DoesItHaveAGoodD0Jet(fMcEventTracks[counterEvent]);
-      
-      
+
       if (jetMc == NULL)
       {
         fMcEventTracks[counterEvent].clear();
         fMcEventTowers[counterEvent].clear();
         continue;
       }
-
+      
+      jetMc->GetMomentumOfConst(hMcJetConstMom);
+      jetMc->GetThetaOfConst(hMcJetConstTheta);
+      //jetMc->GetMomentumOfConst(hMcJetConstMom5GeV,5);
       fMcJet[counterEvent] = jetMc;
 
       //=========================================================================================//
@@ -1162,6 +1364,7 @@ Int_t StHIOverlayAngularities::Make()
       fjw->SetBackgroundSub(kFALSE);
       fjw->SetMassiveTest(fMassiveAll);
       fjw->SetCentrality(fCentrality);
+      fjw->SetCentralityW(fCentralityWeight);
       fjw->SetAlpha1(fgAlpha1);
       fjw->SetAlpha2(fgAlpha2);
       fjw->SetEventPlane2(fPsi_2_shifted);
@@ -1185,6 +1388,12 @@ Int_t StHIOverlayAngularities::Make()
         Double_t energy = 1.0 * TMath::Sqrt(p * p + fMcChargedPart * fMcChargedPart);
         if (int(v.M())==1) energy = 1.0 * TMath::Sqrt(p * p + fMcD0Mass * fMcD0Mass);
         fjw->AddInputVector(px, py, pz, energy, iTracks + 10000); //  10k-20k is Mc tracks range
+      
+        //hJetMcRecoTracksPt->Fill(v.Perp(),fCentralityWeight);
+        //hJetMcRecoTracksEtaPhi->Fill(v.Phi(), v.Eta(), fCentralityWeight);
+        //hJetMcTracksNHitsFit->Fill(trk->nHitsFit(), fCentralityWeight);
+	//hJetMcTracksNHitsRatio->Fill(1.0*trk->nHitsFit()/trk->nHitsMax(), fCentralityWeight);
+	//hJetMcTracksDCA->Fill(fabs(trk->gDCA(mVertex.x(),mVertex.y(),mVertex.z())), fCentralityWeight);
       }                                                           // track loop
 
      if ((fJetType == kFullJet) || (fJetType == kNeutralJet))
@@ -1255,6 +1464,7 @@ Int_t StHIOverlayAngularities::Make()
 
     fjw->Clear();
     fjw->SetCentrality(fCentrality);
+    fjw->SetCentralityW(fCentralityWeight);
     fjw->SetBackgroundSub(kTRUE);
     fjw->SetMassiveTest(fMassiveAll);
     fjw->SetAlpha1(fgAlpha1);
@@ -1273,6 +1483,7 @@ Int_t StHIOverlayAngularities::Make()
         
         if (!trk) continue;
 
+        hJetTracksDedx->Fill(trk->gPtot()*trk->charge(),trk->dEdx(),fCentralityWeight);
         // acceptance and kinematic quality cuts - pt cut is also applied here currently
         if (!IsAcceptedTrackAndPt(trk, Bfield, mVertex)) continue;
 
@@ -1297,15 +1508,31 @@ Int_t StHIOverlayAngularities::Make()
         Double_t energy = 1.0 * TMath::Sqrt(p * p + fChargedPart * fChargedPart);
 
 	//DCA < 3
-	if(fabs(trk->gDCA(mVertex.x(),mVertex.y(),mVertex.z())) <= fJetTrackDCAcut){
+	if(fabs(trk->gDCA(mVertex.x(),mVertex.y(),mVertex.z())) <= fJetTrackDCAcut && mTrkMom.Perp() <= fMaxJetTrackPt){
+        //Filling jet track histogram before after cuts
+        hJetTracksDedxAfterCuts->Fill(trk->gPtot()*trk->charge(),trk->dEdx(),fCentralityWeight);
+        
         //cout << "input_particles.push_back({"<<px<<","<<py<<","<<pz<<","<<energy<<"}); //charged" << endl;
         fjw->AddInputVector(px, py, pz, energy, iTrack); // includes E
  
         fastjet::PseudoJet particle_Track(px, py, pz, energy);
+        
+          
         particle_Track.set_user_index(iTrack);
         fFull_Event.push_back(particle_Track);
         
-        All_fjinput.push_back(particle_Track); //test
+        All_fjinput.push_back(particle_Track); //test      
+        //QA histograms
+        hJetTracksPt->Fill(particle_Track.perp(),fCentralityWeight);
+        hJetTracksEtaPhi->Fill(particle_Track.phi_std(), particle_Track.eta(), fCentralityWeight);
+        hJetTracksNHitsFit->Fill(trk->nHitsFit(), fCentralityWeight);
+	hJetTracksNHitsRatio->Fill(1.0*trk->nHitsFit()/trk->nHitsMax(), fCentralityWeight);
+	hJetTracksDCA->Fill(fabs(trk->gDCA(mVertex.x(),mVertex.y(),mVertex.z())), fCentralityWeight);
+	hJetConstCharge->Fill(trk->charge(), fCentralityWeight);
+	hJetConstRapPhi->Fill(particle_Track.phi_std(),particle_Track.rap(), fCentralityWeight);
+	hJetConstEtaPhi->Fill(particle_Track.phi_std(),particle_Track.eta(), fCentralityWeight);
+	hJetConstPt->Fill(particle_Track.perp(),fCentralityWeight);
+
         }// end of DCA < 3
         
         //Old
@@ -1318,6 +1545,8 @@ Int_t StHIOverlayAngularities::Make()
           
         //DCA_z < 3 cm
         if(abs(trk->gDCA(mVertex).z()) > fHadrCorrTrackDCAZcut) continue;
+        
+        
         
         mTowerMatchTrkIndex[matchedTowerIndex][mTowerStatusArr[matchedTowerIndex]] = iTrack;
         mTowerStatusArr[matchedTowerIndex] = mTowerStatusArr[matchedTowerIndex] + 1; // 1+ means match, 0 for no match
@@ -1370,6 +1599,7 @@ Int_t StHIOverlayAngularities::Make()
         Int_t towerADC = tower->adc();
 
         Double_t towE = GetTowerCalibEnergy(towerID);
+        Double_t towEUncorr = tower->energy(); //energy w/o calibration
 	Double_t towerEunCorr = towE; // uncorrected energy
         Double_t towerE = towE;       // corrected energy (hadronically - done below)
         Double_t towEtunCorr = towerEunCorr / (1.0 * TMath::CosH(towerEta));
@@ -1437,6 +1667,12 @@ Int_t StHIOverlayAngularities::Make()
             Double_t E = 1.0 * TMath::Sqrt(p * p + fHadronicCorrMass * fHadronicCorrMass);
 
 
+	    hJetHadrCorrNHitsFit->Fill(trk->nHitsFit(), fCentralityWeight);
+	    hJetHadrCorrNHitsRatio->Fill(1.*trk->nHitsFit()/trk->nHitsMax(), fCentralityWeight);
+	    hJetHadrCorrDcaZ->Fill(abs(trk->gDCA(mVertex).z()), fCentralityWeight);
+	    hJetHadrCorrEtaVsPt->Fill(pT, trk->gMom().Eta(), fCentralityWeight);
+	    hJetHadrCorrE->Fill(E, fCentralityWeight);
+
             if (E > maxE) maxE = E;
             sumE = sumE + E;
 
@@ -1491,8 +1727,15 @@ Int_t StHIOverlayAngularities::Make()
         particle_Track.set_user_index(uidTow);
         fFull_Event.push_back(particle_Track);
         All_fjinput.push_back(particle_Track); //test
-
-
+        
+        hJetNeutralPt->Fill(particle_Track.perp(), fCentralityWeight);
+	hJetNeutralEtaPhi->Fill(particle_Track.phi_std(), particle_Track.eta(), fCentralityWeight);
+	hJetNeutralEtBefAftHC->Fill(towerEunCorr/ (1.0 * TMath::CosH(towerEta)), towerEt, fCentralityWeight);
+	hJetNeutralECalibBefAft->Fill(towEUncorr, towE, fCentralityWeight);
+	hJetConstCharge->Fill(0., fCentralityWeight);
+	hJetConstRapPhi->Fill(particle_Track.phi_std(),particle_Track.rap(), fCentralityWeight); 
+	hJetConstEtaPhi->Fill(particle_Track.phi_std(),particle_Track.eta(), fCentralityWeight); 
+	hJetConstPt->Fill(particle_Track.perp(),fCentralityWeight);
       } // tower loop
 
     } // neutral/full jets
@@ -1546,15 +1789,40 @@ Int_t StHIOverlayAngularities::Make()
 
     } // if full/charged jets
 
-
+/*
 		fjw->SetAlpha1(fgAlpha1);
 		fjw->SetAlpha2(fgAlpha2);
 		fjw->SetBackgroundSub(kTRUE);	
-		fjw->SetMassiveTest(fMassiveAll);
-		fjw->SetAlpha1(fgAlpha1);
-		fjw->SetAlpha2(fgAlpha2);	
+		fjw->SetMassiveTest(fMassiveAll);	
 	        fjw->SetEventPlane2(fPsi_2_shifted);
 	        fjw->SetPhiModulation(fPhiBgModulation);
+*/
+
+int NiterA[4] = {4,3,2,2};
+double R_max1A[4] = {0.05,0.125,0.100,0.150};
+double R_max2A[4] = {0.005,0.005,0.175,0.100};
+
+int i_1 = 2;
+
+		fjw->SetNIter(NiterA[i_1]);
+		fjw->SetCentrality(fCentrality);
+		fjw->SetCentralityW(fCentralityWeight);
+   		fjw->SetBackgroundSub(kTRUE);
+   		fjw->SetMassiveTest(fMassiveAll);
+   		fjw->SetEventPlane2(fPsi_2_shifted);
+   		fjw->SetPhiModulation(fPhiBgModulation);
+		//        fjw->AddInputVector(towerPx, towerPy, towerPz, towerE, uidTow); // includes E
+		//fFull_Event	
+		//fjw->AddInputVector(All_fjinput);
+		fjw->SetAlpha1(fgAlpha1);
+		fjw->SetAlpha2(fgAlpha2);
+		//cout << fgAlpha1 << " " << fgAlpha2 << " " << fMassiveAll << endl;
+		//cout << NiterA[i_1] << " " << R_max1A[i_1] << " " << R_max2A[i_1] << endl;
+		//fjw->SetRMax1(0.100+i_1*0.025);
+		//fjw->SetRMax2(0.100+i_2*0.025);
+		fjw->SetRMax1(R_max1A[i_1]);
+		fjw->SetRMax2(R_max2A[i_1]);	
+	        
 	        
     StJet *jetReco = DoesItHaveAGoodD0Jet(fRecoMcEventTracks[iMcD0Event]); // run fjw and get the jets
    //// if (jetReco != NULL) cout << "gg mrtvej run" << endl;
@@ -1566,13 +1834,24 @@ fjw->SetAlpha1(6);
 fjw->SetAlpha2(9);
 */
 ////cout << "-------------------------------" << endl;
+/*
 
+int NiterA[4] = {4,3,2,2};
+double R_max1A[4] = {0.05,0.125,0.100,0.150};
+double R_max2A[4] = {0.005,0.005,0.175,0.100};
+
+*/
 //Parama
-for (int i_1 = 0; i_1  <= 8;i_1++){
-	for (int i_2 = 0; i_2  <= 0;i_2++){
+
+/*
+
+for (int i_1 = 0; i_1  < 4;i_1++){
+	for (int i_2 = 0; i_2  < 1;i_2++){
 	
 	fjw->Clear();
+		fjw->SetNIter(NiterA[i_1]);
 		fjw->SetCentrality(fCentrality);
+		fjw->SetCentralityW(fCentralityWeight);
    		fjw->SetBackgroundSub(kTRUE);
    		fjw->SetMassiveTest(fMassiveAll);
    		fjw->SetEventPlane2(fPsi_2_shifted);
@@ -1583,8 +1862,12 @@ for (int i_1 = 0; i_1  <= 8;i_1++){
 		fjw->SetAlpha1(fgAlpha1);
 		fjw->SetAlpha2(fgAlpha2);
 		////cout << fgAlpha1 << " " << fgAlpha2 << " " << fMassiveAll << endl;
-		fjw->SetRMax1(i_1*0.05);
-		fjw->SetRMax2(i_2*0.05);
+		//fjw->SetRMax1(0.100+i_1*0.025);
+		//fjw->SetRMax2(0.100+i_2*0.025);
+		fjw->SetRMax1(R_max1A[i_1]);
+		fjw->SetRMax2(R_max2A[i_1]);		
+		
+		
 		
 		    for (const auto& jet : All_fjinput) {
 		fjw->AddInputVector(jet.px(), jet.py(), jet.pz(), jet.E(), jet.user_index());
@@ -1592,6 +1875,10 @@ for (int i_1 = 0; i_1  <= 8;i_1++){
 		
 		StJet *jetReco_test = DoesItHaveAGoodD0Jet(fRecoMcEventTracks[iMcD0Event]);
 
+
+		//DELETE THIS//
+		////StJet *jetReco_test = NULL;
+		
 		if (jetReco_test != NULL) fRecoJet_test[iMcD0Event][i_1][i_2]=jetReco_test;
 		else{
 				 fRecoJet_test[iMcD0Event][i_1][i_2] = NULL;
@@ -1604,8 +1891,11 @@ for (int i_1 = 0; i_1  <= 8;i_1++){
 	}
 
 }
-
+*/
 ////cout << "-------------------------------" << endl;
+
+
+
 
    if (jetReco != NULL){
    
@@ -1698,7 +1988,8 @@ Bool_t StHIOverlayAngularities::IsAcceptedTrackAndPt(StPicoTrack *trk, const Flo
   else mTrkMom = trk->gMom(Vert, B); // get global track vector
 
   Double_t pt = mTrkMom.Perp();
-  if (pt < fMinJetTrackPt || pt > fMaxJetTrackPt) return kFALSE;
+  //if (pt < fMinJetTrackPt || pt > fMaxJetTrackPt) return kFALSE;
+    if (pt < fMinJetTrackPt) return kFALSE; //upper cut done later
     
   // passed all above cuts - keep track and fill input vector to fastjet
   return kTRUE;
@@ -1943,6 +2234,21 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
     //v.SetXYZM(px_new, py_new, pz_new, M_PION_PLUS);
     v.SetXYZM(px_new, py_new, pz_new, fMcChargedPart); 
     fRecoMcEventTracks[counterEvent].push_back(v);
+    
+    
+    hJetMcRecoTracksPt->Fill(v.Perp(),fCentralityWeight);
+    hJetMcRecoTracksEtaPhi->Fill(v.Phi(), v.Eta(), fCentralityWeight);
+    hJetMcRecoTracksNHitsFit->Fill(abs(Track_mNHitsFit[reco]), fCentralityWeight);
+    hJetMcRecoTracksNHitsRatio->Fill(1.*abs(Double_t(Track_mNHitsFit[reco])) / Double_t(Track_mNHitsMax[reco]), fCentralityWeight);
+    hJetMcRecoTracksDCA->Fill(dca, fCentralityWeight);
+    
+    hJetConstRapPhi->Fill(v.Phi(), v.Rapidity(), fCentralityWeight); 
+    hJetConstEtaPhi->Fill(v.Phi(), v.Eta(), fCentralityWeight); 
+    hJetConstPt->Fill(v.Perp(),fCentralityWeight);
+    
+    hJetMcRecoConstCharge->Fill(charge, fCentralityWeight);
+    
+    
     //// Fill the Tower Array with Energy Depositions here
     if (fPrintLevel == 2)
     {
@@ -1993,6 +2299,8 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
       towerPhi -= 2.0 * pi; // force from 0-2pi
     Double_t towerEta = towerPosition.PseudoRapidity();
 
+    if ((Double_t(BTowHit_mE[tower]) / 1000. / TMath::CosH(towerEta)) > mTowerEnergyTMin) hPureMcNeutralEtaPhi->Fill(towerPosition.Phi(),towerEta,fCentralityWeight);
+
     if (BadTowerMap[towerID-1]) continue; //Ondra
 
     // jet track acceptance cuts now
@@ -2036,7 +2344,16 @@ void StHIOverlayAngularities::PrepareSetOfRecoInput(const Int_t &counterEvent, c
     v.SetXYZM(p * posX / r, p * posY / r, p * posZ / r, fMcNeutralPart);
 
     fRecoMcEventTowers[counterEvent].push_back(v);
-
+    
+    hJetMcRecoNeutralPt->Fill(v.Perp(), fCentralityWeight);
+    hJetMcRecoNeutralEtaPhi->Fill(v.Phi(), v.Eta(), fCentralityWeight);
+    hJetMcRecoNeutralEtBefAftHC->Fill(towerEunCorr/ (1.0 * TMath::CosH(towerEta)), towerEt, fCentralityWeight);
+    
+    hJetConstRapPhi->Fill(v.Phi(),v.Rapidity(), fCentralityWeight); 
+    hJetConstEtaPhi->Fill(v.Phi(),v.Eta(), fCentralityWeight); 
+    hJetConstPt->Fill(v.Perp(),fCentralityWeight);
+    hJetMcRecoConstCharge->Fill(0., fCentralityWeight);
+    
     if (fPrintLevel == 2)
       cout << Form("Reco Level Tower Input = %i \t %.2f \t %.2f \t %.2f \t %.2f", towerID, v.X(), v.Y(), v.Z(), towerE) << endl;
   }
@@ -2207,8 +2524,14 @@ Bool_t StHIOverlayAngularities::KeepTrack(const Int_t &particleid, const Int_t &
 StJet *StHIOverlayAngularities::DoesItHaveAGoodD0Jet(vector<TLorentzVector> &eventTracks){
 //Check, if the D0-jet is presented
 
-  //Run the jet
+  //Parama
+  /*
+  if (fjw->GetBackgroundSub()) fjw->Run_Shape();
+  else fjw->Run();
+  */
   fjw->Run();
+  //Run the jet
+ 
   
   //Get all jets
   std::vector<fastjet::PseudoJet> jets_incl = fjw->GetInclusiveJets();
@@ -2242,7 +2565,7 @@ StJet *StHIOverlayAngularities::DoesItHaveAGoodD0Jet(vector<TLorentzVector> &eve
     if (fjw->GetJetArea(iJet) < fMinJetArea * TMath::Pi() * fJetRad * fJetRad) continue;
 
     //Cut on eta acceptance
-    if ((jets_incl[iJet].eta() < -1. + fJetRad) || (jets_incl[iJet].eta() > 1. - fJetRad)) continue;
+    if ((jets_incl[iJet].eta() < -1. + fJetRad) || (jets_incl[iJet].eta() > 1. - fJetRad)) continue; //Temp test
 
     //Cut on phi acceptance
     ////if ((jets_incl[iJet].phi() < fJetPhiMin) || (jets_incl[iJet].phi() > fJetPhiMax)) continue;
@@ -2314,7 +2637,7 @@ StJet *StHIOverlayAngularities::DoesItHaveAGoodD0Jet(vector<TLorentzVector> &eve
 
     } //End of loop over all jet constituents
 
-    fractionNeutralToJetPt->Fill(1.*neutral_pt / jet_pt);
+    hFractionNeutralToJetPt->Fill(1.*neutral_pt / jet_pt);
 
     //Neutral (D0 not cosidered) pT fraction cut
     if ((neutral_pt / jet_pt) > fJetNeutralPtFraction) continue;
@@ -2332,6 +2655,17 @@ StJet *StHIOverlayAngularities::DoesItHaveAGoodD0Jet(vector<TLorentzVector> &eve
     //Save in addition the jet area information
     fastjet::PseudoJet area(fjw->GetJetAreaVector(D0JetIndex));
     jet->SetArea(fjw->GetJetArea(D0JetIndex)); //Ondra
+    ////jet->SetJetShapeCorrAng(fjw->GetActualShape());
+    
+    
+    
+     jet->SetJetShapeCorrL11(fjw->GetActualShapeL11());
+     jet->SetJetShapeCorrL11half(fjw->GetActualShapeL11half());
+     jet->SetJetShapeCorrL12(fjw->GetActualShapeL12());
+     jet->SetJetShapeCorrL13(fjw->GetActualShapeL13());
+     jet->SetJetShapeCorrL1half(fjw->GetActualShapeL1half());
+     jet->SetJetShapeCorrDisp(fjw->GetActualShapeDisp());
+    ////cout << "souhlasí? " << fjw->GetActualShape() << endl;;
     //jet->SetArea(area.perp()); // same as fjw->GetJetArea(iJet)
     jet->SetAreaEta(area.eta());
     jet->SetAreaPhi(area.phi());
@@ -2340,6 +2674,7 @@ StJet *StHIOverlayAngularities::DoesItHaveAGoodD0Jet(vector<TLorentzVector> &eve
     //Save D0-jet constituents
     constituents = fjw->GetJetConstituents(D0JetIndex);
     jet->SetJetConstituents(constituents);
+    
 
     //All information saved. Now, time to clear it.
     fjw->Clear(); ////Pozor
@@ -2582,83 +2917,90 @@ void StHIOverlayAngularities::ReadTreeMc()
 
 void StHIOverlayAngularities::OutputTreeInit()
 {
-  TString treename = "Jets";
+  TString treename = "jets";
   outputTree = new TTree(treename.Data(), treename.Data());
 
   // Branches to save event info
-  outputTree->Branch("Centrality", &fRecoJetTree.centrality, "centrality/F");
-  outputTree->Branch("Weight", &fRecoJetTree.weight, "weight/F");
-  outputTree->Branch("RefMult", &fRecoJetTree.refmult, "refmult/F");
+  outputTree->Branch("centrality", &fRecoJetTree.centrality, "centrality/F");
+  outputTree->Branch("weightCentrality", &fRecoJetTree.weight, "weightCentrality/F");
+  //outputTree->Branch("RefMult", &fRecoJetTree.refmult, "refmult/F");
   outputTree->Branch("gRefMult", &fRecoJetTree.grefmult, "grefmult/F");
-  outputTree->Branch("RefCorr2", &fRecoJetTree.refcorr2, "refcorr2/F");
+  //outputTree->Branch("RefCorr2", &fRecoJetTree.refcorr2, "refcorr2/F");
   outputTree->Branch("Psi2", &fRecoJetTree.Psi2, "Psi2/F");
   outputTree->Branch("corrPsi2", &fRecoJetTree.corrPsi2, "corrPsi2/F");
-  outputTree->Branch("Q1_vec", &fRecoJetTree.Q1_vec, "Q1_vec/F");
-  outputTree->Branch("Q2_vec", &fRecoJetTree.Q2_vec, "Q2_vec/F");
-  outputTree->Branch("Q1_vec_rec", &fRecoJetTree.Q1_vec_rec, "Q1_vec_rec/F");
-  outputTree->Branch("Q2_vec_rec", &fRecoJetTree.Q2_vec_rec, "Q2_vec_rec/F");
+  outputTree->Branch("Q_1Vec", &fRecoJetTree.Q1_vec, "Q_1Vec/F");
+  outputTree->Branch("Q_2Vec", &fRecoJetTree.Q2_vec, "Q_2Vec/F");
+  outputTree->Branch("Q_1VecRec", &fRecoJetTree.Q1_vec_rec, "Q_1VecRec/F");
+  outputTree->Branch("Q_2VecRec", &fRecoJetTree.Q2_vec_rec, "Q_2VecRec/F");
 
   
   
-  outputTree->Branch("McRefMult", &fMcJetTree.refmult, "mcrefmult/F");
-  outputTree->Branch("RecoRefMult", &fMcJetTree.grefmult, "recorefmult/F");
+  outputTree->Branch("mcRefMult", &fMcJetTree.refmult, "mcrefmult/F");
+  outputTree->Branch("mcRecoRefMult", &fMcJetTree.grefmult, "recorefmult/F");
   
   // outputTree->Branch("McPrimaryVertex", &fMcJetTree.primaryvertex);
   // outputTree->Branch("RecoPrimaryVertex", &fRecoJetTree.primaryvertex);
 
-  outputTree->Branch("McD0Pt", &fMcJetTree.d0pt, "d0pt/F");
-  outputTree->Branch("McD0Eta", &fMcJetTree.d0eta, "d0eta/F");
-  outputTree->Branch("McD0Phi", &fMcJetTree.d0phi, "d0phi/F");
-  outputTree->Branch("McPionPt", &fMcJetTree.pionpt, "pionpt/F");
-  outputTree->Branch("McPionEta", &fMcJetTree.pioneta, "pioneta/F");
-  outputTree->Branch("McPionPhi", &fMcJetTree.pionphi, "pionphi/F");
-  outputTree->Branch("McKaonPt", &fMcJetTree.kaonpt, "kaonpt/F");
-  outputTree->Branch("McKaonEta", &fMcJetTree.kaoneta, "kaoneta/F");
-  outputTree->Branch("McKaonPhi", &fMcJetTree.kaonphi, "kaonphi/F");
+  outputTree->Branch("mcD0Pt", &fMcJetTree.d0pt, "mcD0Pt/F");
+  outputTree->Branch("mcD0Eta", &fMcJetTree.d0eta, "mcD0Eta/F");
+  outputTree->Branch("mcD0Phi", &fMcJetTree.d0phi, "mcD0Phi/F");
+  outputTree->Branch("mcPionPt", &fMcJetTree.pionpt, "mcPionPt/F");
+  outputTree->Branch("mcPionEta", &fMcJetTree.pioneta, "mcPionEta/F");
+  outputTree->Branch("mcPionPhi", &fMcJetTree.pionphi, "mcPionPhi/F");
+  outputTree->Branch("mcKaonPt", &fMcJetTree.kaonpt, "mcKaonPt/F");
+  outputTree->Branch("mcKaonEta", &fMcJetTree.kaoneta, "mcKaonEta/F");
+  outputTree->Branch("mcKaonPhi", &fMcJetTree.kaonphi, "mcKaonPhi/F");
 
-  outputTree->Branch("RecoD0Pt", &fRecoJetTree.d0pt, "d0pt/F");
-  outputTree->Branch("RecoD0Eta", &fRecoJetTree.d0eta, "d0eta/F");
-  outputTree->Branch("RecoD0Phi", &fRecoJetTree.d0phi, "d0phi/F");
-  outputTree->Branch("RecoPionPt", &fRecoJetTree.pionpt, "pionpt/F");
-  outputTree->Branch("RecoPionEta", &fRecoJetTree.pioneta, "pioneta/F");
-  outputTree->Branch("RecoPionPhi", &fRecoJetTree.pionphi, "pionphi/F");
-  outputTree->Branch("RecoKaonPt", &fRecoJetTree.kaonpt, "kaonpt/F");
-  outputTree->Branch("RecoKaonEta", &fRecoJetTree.kaoneta, "kaoneta/F");
-  outputTree->Branch("RecoKaonPhi", &fRecoJetTree.kaonphi, "kaonphi/F");
+  outputTree->Branch("mcSmearedD0Pt", &fRecoJetTree.d0pt, "mcSmearedD0Pt/F");
+  outputTree->Branch("mcSmearedD0Eta", &fRecoJetTree.d0eta, "mcSmearedD0Eta/F");
+  outputTree->Branch("mcSmearedD0Phi", &fRecoJetTree.d0phi, "mcSmearedD0Phi/F");
+  outputTree->Branch("mcSmearedPionPt", &fRecoJetTree.pionpt, "mcSmearedPionPt/F");
+  outputTree->Branch("mcSmearedPionEta", &fRecoJetTree.pioneta, "mcSmearedPionEta/F");
+  outputTree->Branch("mcSmearedPionPhi", &fRecoJetTree.pionphi, "mcSmearedPionPhi/F");
+  outputTree->Branch("mcSmearedKaonPt", &fRecoJetTree.kaonpt, "mcSmearedKaonPt/F");
+  outputTree->Branch("mcSmearedKaonEta", &fRecoJetTree.kaoneta, "mcSmearedKaonEta/F");
+  outputTree->Branch("mcSmearedKaonPhi", &fRecoJetTree.kaonphi, "mcSmearedKaonPhi/F");
 
-  outputTree->Branch("McJetPt", &fMcJetTree.jetpt, "jetpt/F");
-  outputTree->Branch("McJetEta", &fMcJetTree.jeteta, "jeteta/F");
-  outputTree->Branch("McJetPhi", &fMcJetTree.jetphi, "jetphi/F");
-  outputTree->Branch("McJetArea", &fMcJetTree.jetarea, "jetarea/F");
-  outputTree->Branch("McJetE", &fMcJetTree.jetenergy, "jetenergy/F");
-  outputTree->Branch("McJetNConst", &fMcJetTree.numberofconstituents, "numberofconstituents/I");
-  outputTree->Branch("McJetLambda_1_half", &fMcJetTree.lambda_1_half, "lambda_1_half/F");
-  outputTree->Branch("McJetLambda_1_1", &fMcJetTree.lambda_1_1, "lambda_1_1/F");
-  outputTree->Branch("McJetLambda_1_1half", &fMcJetTree.lambda_1_1half, "lambda_1_1half/F");
-  outputTree->Branch("McJetLambda_1_2", &fMcJetTree.lambda_1_2, "lambda_1_2/F");
-  outputTree->Branch("McJetLambda_1_3", &fMcJetTree.lambda_1_3, "lambda_1_3/F");
-  outputTree->Branch("McJetDispersion", &fMcJetTree.dispersion, "dispersion/F");
-  outputTree->Branch("McJetD0Z", &fMcJetTree.d0z, "d0z/F");
-
-  outputTree->Branch("McRecoJetPt", &fMcRecoJetTree.jetpt, "jetpt/F");
-  outputTree->Branch("McRecoJetEta", &fMcRecoJetTree.jeteta, "jeteta/F");
-  outputTree->Branch("McRecoJetPhi", &fMcRecoJetTree.jetphi, "jetphi/F");
-  outputTree->Branch("McRecoJetE", &fMcRecoJetTree.jetenergy, "jetenergy/F");
-  outputTree->Branch("McRecoJetArea", &fMcRecoJetTree.jetarea, "jetarea/F");
-  outputTree->Branch("McRecoJetNConst", &fMcRecoJetTree.numberofconstituents, "numberofconstituents/I");
-  outputTree->Branch("McRecoJetLambda_1_half", &fMcRecoJetTree.lambda_1_half, "lambda_1_half/F");
-  outputTree->Branch("McRecoJetLambda_1_1", &fMcRecoJetTree.lambda_1_1, "lambda_1_1/F");
-  outputTree->Branch("McRecoJetLambda_1_1half", &fMcRecoJetTree.lambda_1_1half, "lambda_1_1half/F");
-  outputTree->Branch("McRecoJetLambda_1_2", &fMcRecoJetTree.lambda_1_2, "lambda_1_2/F");
-  outputTree->Branch("McRecoJetLambda_1_3", &fMcRecoJetTree.lambda_1_3, "lambda_1_3/F");
-  outputTree->Branch("McRecoJetDispersion", &fMcRecoJetTree.dispersion, "dispersion/F");
-  outputTree->Branch("McRecoJetD0Z", &fMcRecoJetTree.d0z, "d0z/F");
-
+  outputTree->Branch("mcJetPt", &fMcJetTree.jetpt, "mcJetPt/F");
+  outputTree->Branch("mcJetEta", &fMcJetTree.jeteta, "mcJetEta/F");
+  outputTree->Branch("mcJetPhi", &fMcJetTree.jetphi, "mcJetPhi/F");
+  outputTree->Branch("mcJetArea", &fMcJetTree.jetarea, "mcJetArea/F");
+  outputTree->Branch("mcJetE", &fMcJetTree.jetenergy, "mcJetE/F");
+  outputTree->Branch("mcJetNConst", &fMcJetTree.numberofconstituents, "mcJetNConst/I");
+  outputTree->Branch("mcJetLambda1_0_5", &fMcJetTree.lambda_1_half, "mcJetLambda1_0_5/F");
+  outputTree->Branch("mcJetLambda1_1", &fMcJetTree.lambda_1_1, "mcJetLambda1_1/F");
+  outputTree->Branch("mcJetLambda1_1_5", &fMcJetTree.lambda_1_1half, "mcJetLambda1_1_5/F");
+  outputTree->Branch("mcJetLambda1_2", &fMcJetTree.lambda_1_2, "mcJetLambda1_2/F");
+  outputTree->Branch("mcJetLambda1_3", &fMcJetTree.lambda_1_3, "mcJetLambda1_3/F");
+  outputTree->Branch("mcJetMomDisp", &fMcJetTree.dispersion, "mcJetMomDisp/F");
+  outputTree->Branch("mcJetD0Z", &fMcJetTree.d0z, "mcJetD0Z/F");
+  outputTree->Branch("mcJetD0DeltaR", &fMcJetTree.d0DeltaR, "mcJetD0DeltaR/F");
+  
+  outputTree->Branch("mcSmearedJetPt", &fMcRecoJetTree.jetpt, "mcSmearedJetPt/F");
+  outputTree->Branch("mcSmearedJetEta", &fMcRecoJetTree.jeteta, "mcSmearedJetEta/F");
+  outputTree->Branch("mcSmearedJetPhi", &fMcRecoJetTree.jetphi, "mcSmearedJetPhi/F");
+  outputTree->Branch("mcSmearedJetE", &fMcRecoJetTree.jetenergy, "mcSmearedJetE/F");
+  outputTree->Branch("mcSmearedJetArea", &fMcRecoJetTree.jetarea, "mcSmearedJetArea/F");
+  outputTree->Branch("mcSmearedJetNConst", &fMcRecoJetTree.numberofconstituents, "mcSmearedJetNConst/I");
+  outputTree->Branch("mcSmearedJetLambda1_0_5", &fMcRecoJetTree.lambda_1_half, "mcSmearedJetLambda1_0_5/F");
+  outputTree->Branch("mcSmearedJetLambda1_1", &fMcRecoJetTree.lambda_1_1, "mcSmearedJetLambda1_1/F");
+  outputTree->Branch("mcSmearedJetLambda1_1_5", &fMcRecoJetTree.lambda_1_1half, "mcSmearedJetLambda1_1_5/F");
+  outputTree->Branch("mcSmearedJetLambda1_2", &fMcRecoJetTree.lambda_1_2, "mcSmearedJetLambda1_2/F");
+  outputTree->Branch("mcSmearedJetLambda1_3", &fMcRecoJetTree.lambda_1_3, "mcSmearedJetLambda1_3/F");
+  outputTree->Branch("mcSmearedJetMomDisp", &fMcRecoJetTree.dispersion, "mcSmearedJetMomDisp/F");
+  outputTree->Branch("mcSmearedJetD0Z", &fMcRecoJetTree.d0z, "d0z/F");
+  outputTree->Branch("mcSmearedJetD0DeltaR", &fMcRecoJetTree.d0DeltaR, "mcJetSmearedD0DeltaR/F");
+/*
 //Parama
-for (int ind1 = 0; ind1 <= 8; ind1++){
-	for (int ind2 = 0; ind2 <= 0; ind2++){
+for (int ind1 = 0; ind1 < 4; ind1++){
+	for (int ind2 = 0; ind2 < 1; ind2++){
+	outputTree->Branch(Form("D0z_t%i_%i", ind1, ind2), &fRecoJetTree.D0z_t[ind1][ind2], Form("D0z_t%i_%i/F", ind1, ind2));
 	outputTree->Branch(Form("RecoJetPt_t_%i_%i", ind1, ind2), &fRecoJetTree.jetpt_t[ind1][ind2], Form("jetpt_t_%i_%i/F", ind1, ind2));
+	outputTree->Branch(Form("RecoAlpha10half_t_%i_%i", ind1, ind2), &fRecoJetTree.alpha10half_t[ind1][ind2], Form("alpha10half_t_%i_%i/F", ind1, ind2));
 	outputTree->Branch(Form("RecoAlpha11_t_%i_%i", ind1, ind2), &fRecoJetTree.alpha11_t[ind1][ind2], Form("alpha11_t_%i_%i/F", ind1, ind2));
+	outputTree->Branch(Form("RecoAlpha11half_t_%i_%i", ind1, ind2), &fRecoJetTree.alpha11half_t[ind1][ind2], Form("alpha11half_t_%i_%i/F", ind1, ind2));
+	outputTree->Branch(Form("RecoAlpha12_t_%i_%i", ind1, ind2), &fRecoJetTree.alpha12_t[ind1][ind2], Form("alpha12_t_%i_%i/F", ind1, ind2));
+	outputTree->Branch(Form("RecoAlpha13_t_%i_%i", ind1, ind2), &fRecoJetTree.alpha13_t[ind1][ind2], Form("alpha13_t_%i_%i/F", ind1, ind2));
 	outputTree->Branch(Form("RecoNOfAllConst_t_%i_%i", ind1, ind2), &fRecoJetTree.nOfAllConst[ind1][ind2], Form("nOfAllConst_t_%i_%i/F", ind1, ind2));
 	outputTree->Branch(Form("RecoNOfAllMcConst_t_%i_%i", ind1, ind2), &fRecoJetTree.nOfAllMcConst[ind1][ind2], Form("nOfAllMcConst_t_%i_%i/F", ind1, ind2));
 	outputTree->Branch(Form("RecoMomDisp_t_%i_%i", ind1, ind2), &fRecoJetTree.MomDisp[ind1][ind2], Form("MomDisp_t_%i_%i/F", ind1, ind2));
@@ -2666,24 +3008,38 @@ for (int ind1 = 0; ind1 <= 8; ind1++){
 	
 	}
 }
+*/
+/*
+outputTree->Branch(Form("RecoShapeAlpha11_t"), &fRecoJetTree.shapeAlpha11, "shapeAlpha11_t/F");
+
+  outputTree->Branch("RecoJetShapeLambda_1_half", &fRecoJetTree.shapeLambda_1_half, "shapeLambda_1_half/F");
+  outputTree->Branch("RecoJetShapeLambda_1_1", &fRecoJetTree.shapeLambda_1_1, "shapeLambda_1_1/F");
+  outputTree->Branch("RecoJetShapeLambda_1_1half", &fRecoJetTree.shapeLambda_1_1half, "shapeLambda_1_1half/F");
+  outputTree->Branch("RecoJetShapeLambda_1_2", &fRecoJetTree.shapeLambda_1_2, "shapeLambda_1_2/F");
+  outputTree->Branch("RecoJetShapeLambda_1_3", &fRecoJetTree.shapeLambda_1_3, "shapeLambda_1_3/F");
+  outputTree->Branch("RecoJetShapeDispersion", &fRecoJetTree.shapeDispersion, "shapeDispersion/F");
+*/
+//
 //nOfAllconst
 //nOfAllRecoMcConst
 
-  outputTree->Branch("RecoJetPt", &fRecoJetTree.jetpt, "jetpt/F");
+  outputTree->Branch("recoJetPt", &fRecoJetTree.jetpt, "jetpt/F");
 
-  outputTree->Branch("RecoJetEta", &fRecoJetTree.jeteta, "jeteta/F");
-  outputTree->Branch("RecoJetPhi", &fRecoJetTree.jetphi, "jetphi/F");
-  outputTree->Branch("RecoJetArea", &fRecoJetTree.jetarea, "jetarea/F");
-  outputTree->Branch("RecoJetE", &fRecoJetTree.jetenergy, "jetenergy/F");
-  outputTree->Branch("RecoJetRhoVal", &fRecoJetTree.fRhoValforjet, "fRhoValforjet/F");
-  outputTree->Branch("RecoJetNConst", &fRecoJetTree.numberofconstituents, "numberofconstituents/I");
-  outputTree->Branch("RecoJetLambda_1_half", &fRecoJetTree.lambda_1_half, "lambda_1_half/F");
-  outputTree->Branch("RecoJetLambda_1_1", &fRecoJetTree.lambda_1_1, "lambda_1_1/F");
-  outputTree->Branch("RecoJetLambda_1_1half", &fRecoJetTree.lambda_1_1half, "lambda_1_1half/F");
-  outputTree->Branch("RecoJetLambda_1_2", &fRecoJetTree.lambda_1_2, "lambda_1_2/F");
-  outputTree->Branch("RecoJetLambda_1_3", &fRecoJetTree.lambda_1_3, "lambda_1_3/F");
-  outputTree->Branch("RecoJetDispersion", &fRecoJetTree.dispersion, "dispersion/F");
-  outputTree->Branch("RecoJetD0Z", &fRecoJetTree.d0z, "d0z/F");
+  outputTree->Branch("recoJetEta", &fRecoJetTree.jeteta, "jeteta/F");
+  outputTree->Branch("recoJetPhi", &fRecoJetTree.jetphi, "jetphi/F");
+  outputTree->Branch("recoJetArea", &fRecoJetTree.jetarea, "jetarea/F");
+  outputTree->Branch("recoJetE", &fRecoJetTree.jetenergy, "jetenergy/F");
+  //outputTree->Branch("recoJetRhoVal", &fRecoJetTree.fRhoValforjet, "fRhoValforjet/F");
+  outputTree->Branch("recoJetNConst", &fRecoJetTree.numberofconstituents, "numberofconstituents/I");
+  outputTree->Branch("recoJetLambda1_0_5", &fRecoJetTree.lambda_1_half, "lambda_1_half/F");
+  outputTree->Branch("recoJetLambda1_1", &fRecoJetTree.lambda_1_1, "recoJetLambda1_1/F");
+  outputTree->Branch("recoJetLambda1_1_5", &fRecoJetTree.lambda_1_1half, "recoJetLambda1_1_5/F");
+  outputTree->Branch("recoJetLambda1_2", &fRecoJetTree.lambda_1_2, "recoJetLambda1_2/F");
+  outputTree->Branch("recoJetLambda1_3", &fRecoJetTree.lambda_1_3, "recoJetLambda1_3/F");
+  outputTree->Branch("recoJetMomDisp", &fRecoJetTree.dispersion, "recoJetMomDisp/F");
+  outputTree->Branch("recoJetD0Z", &fRecoJetTree.d0z, "recoJetD0Z/F");
+  outputTree->Branch("recoJetD0DeltaR", &fRecoJetTree.d0DeltaR, "recoJetD0DeltaR/F");
+  
 }
 
 //----------------------------------
@@ -2749,9 +3105,9 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
 */
 
 
-    fRecoJetTree.refmult = fRefMult;
+    //fRecoJetTree.refmult = fRefMult;
     fRecoJetTree.grefmult = fKgrefMult_uncorr;
-    fRecoJetTree.refcorr2 = fKrefMult_uncorr; 
+    //fRecoJetTree.refcorr2 = fKrefMult_uncorr; 
 
     
     
@@ -2786,16 +3142,23 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
 
 
     FillJet(jetMc, fMcJetTree, mcD0);
-    if (fMcRecoJet[iMcD0Event] != NULL)
-      FillJet(jetMcReco, fMcRecoJetTree, recoD0);
-    if (fRecoJet[iMcD0Event] != NULL)
-    {
+    if (fMcRecoJet[iMcD0Event] != NULL) FillJet(jetMcReco, fMcRecoJetTree, recoD0);
+    if (fRecoJet[iMcD0Event] != NULL){
       fRecoJetTree.fRhoValforjet = fRhoVal;
+      /*
+      fRecoJetTree.shapeAlpha11 = fRecoJet[iMcD0Event]->GetShapeCorrAngular();
+      fRecoJetTree.shapeLambda_1_1 = fRecoJet[iMcD0Event]->GetActualShapeL11();
+      fRecoJetTree.shapeLambda_1_1half = fRecoJet[iMcD0Event]->GetActualShapeL11half();
+      fRecoJetTree.shapeLambda_1_2 = fRecoJet[iMcD0Event]->GetActualShapeL12();
+      fRecoJetTree.shapeLambda_1_3 = fRecoJet[iMcD0Event]->GetActualShapeL13();
+      fRecoJetTree.shapeLambda_1_half = fRecoJet[iMcD0Event]->GetActualShapeL1half();
+      fRecoJetTree.shapeDispersion = fRecoJet[iMcD0Event]->GetActualShapeDisp();
+*/
       FillJet(jetReco, fRecoJetTree, recoD0);
       
       //test//
       
-      
+       }
       /*
       void StHIOverlayAngularities::FillJet(StJet *jet, StJetTreeStruct &jetTree, const TVector3 &D0)
 {
@@ -2803,31 +3166,44 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
   jetTree.jetpt = jet->Pt();
       */
       //Parama
-      for (int ind1 = 0; ind1 <= 8; ind1++){
-	for (int ind2 = 0; ind2 <= 0; ind2++){
-	
+      
+
+      /*
+      for (int ind1 = 0; ind1 < 4; ind1++){
+	for (int ind2 = 0; ind2 < 1; ind2++){
+	//cout << "test: " << fRecoJetTree.jetpt_t[ind1][ind2] << endl;
 		if (fRecoJet_test[iMcD0Event][ind1][ind2] != NULL){
 
-		fRecoJetTree.jetpt_t[ind1][ind2] = fRecoJet_test[iMcD0Event][ind1][ind2]->Pt();
-		fRecoJetTree.alpha11_t[ind1][ind2] = fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 1., 0.4);
-		fRecoJetTree.nOfAllConst[ind1][ind2] = fRecoJet_test[iMcD0Event][ind1][ind2]->GenNumberOfCons(false, true);
-		fRecoJetTree.nOfAllMcConst[ind1][ind2] = fRecoJet_test[iMcD0Event][ind1][ind2]->GenNumberOfMCCons(true);
-		fRecoJetTree.MomDisp[ind1][ind2] = sqrt(fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(2., 0., 0.4));
+//  jetTree.d0z = (jet->Px() * D0.X() + jet->Py() * D0.Y()) / (jet->Pt() * jet->Pt());
+		fRecoJetTree.D0z_t[ind1][ind2] = 		1.0*(fRecoJet_test[iMcD0Event][ind1][ind2]->Px() * recoD0.X() + fRecoJet_test[iMcD0Event][ind1][ind2]->Py() * recoD0.Y()) / (fRecoJet_test[iMcD0Event][ind1][ind2]->Pt() * fRecoJet_test[iMcD0Event][ind1][ind2]->Pt());
+		fRecoJetTree.jetpt_t[ind1][ind2] = 		fRecoJet_test[iMcD0Event][ind1][ind2]->Pt();
+		fRecoJetTree.alpha10half_t[ind1][ind2] = 	fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 0.5, 0.4);
+		fRecoJetTree.alpha11_t[ind1][ind2] = 		fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 1., 0.4);
+		fRecoJetTree.alpha11half_t[ind1][ind2] = 	fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 1.5, 0.4);
+		fRecoJetTree.alpha12_t[ind1][ind2] = 		fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 2, 0.4);
+		fRecoJetTree.alpha13_t[ind1][ind2] = 		fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(1., 3, 0.4);
+		fRecoJetTree.nOfAllConst[ind1][ind2] = 		fRecoJet_test[iMcD0Event][ind1][ind2]->GenNumberOfCons(false, true);
+		fRecoJetTree.nOfAllMcConst[ind1][ind2] = 	fRecoJet_test[iMcD0Event][ind1][ind2]->GenNumberOfMCCons(true);
+		fRecoJetTree.MomDisp[ind1][ind2] = 		sqrt(fRecoJet_test[iMcD0Event][ind1][ind2]->GetAngularityLambda(2., 0., 0.4));
+		
 		//fRecoJetTree.jetpt_t[ind1][ind2] = ind1+ind2;
 		}
 	
 	}
-}
-      
-      ////////
     }
-    outputTree->Fill();
+    */
 
+      ////////
+   
+    outputTree->Fill();
+/*
     hMcJetPt->Fill(fMcJetTree.jetpt);
     hMcD0Pt->Fill(fMcJetTree.d0pt);
     hMcJetZ->Fill(fMcJetTree.d0z);
+    */
     if (fRecoJetTree.numberofconstituents > 0)
     {
+    /*
       hMcRecoD0Pt->Fill(fRecoJetTree.d0pt);
       hRecoJetPt->Fill(fRecoJetTree.jetpt);
       hMcRecoJetPt->Fill(fMcRecoJetTree.jetpt);
@@ -2835,7 +3211,49 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
       hMcD0PtMcRecoD0Pt->Fill(fMcJetTree.d0pt, fRecoJetTree.d0pt);
       hRecoJetPtMcJetPt->Fill(fRecoJetTree.jetpt, fMcJetTree.jetpt);
       hRecoJetZMcJetZ->Fill(fRecoJetTree.d0z, fMcJetTree.d0z);
+      */
+      /*
+        outputTree->Branch("recoJetNConst", &fRecoJetTree.numberofconstituents, "numberofconstituents/I");
+  outputTree->Branch("recoJetLambda1_0_5", &fRecoJetTree.lambda_1_half, "lambda_1_half/F");
+  outputTree->Branch("recoJetLambda1_1", &fRecoJetTree.lambda_1_1, "recoJetLambda1_1/F");
+  outputTree->Branch("recoJetLambda1_1_5", &fRecoJetTree.lambda_1_1half, "recoJetLambda1_1_5/F");
+  outputTree->Branch("recoJetLambda1_2", &fRecoJetTree.lambda_1_2, "recoJetLambda1_2/F");
+  outputTree->Branch("recoJetLambda1_3", &fRecoJetTree.lambda_1_3, "recoJetLambda1_3/F");
+  outputTree->Branch("recoJetMomDisp", &fRecoJetTree.dispersion, "recoJetMomDisp/F");
+  outputTree->Branch("recoJetD0Z", &fRecoJetTree.d0z, "recoJetD0Z/F");
+      */
+      
+      
+      
+           hResponseJetPt->Fill(fRecoJetTree.jetpt, fMcJetTree.jetpt, fCentralityWeight);
+	   hResponseJetD0Z->Fill(fRecoJetTree.d0z, fMcJetTree.d0z,fCentralityWeight);
+	   hResponseJetNConst->Fill(fRecoJetTree.numberofconstituents, fMcJetTree.numberofconstituents,fCentralityWeight);
+	   hResponseJetLambda1_0_5->Fill(fRecoJetTree.lambda_1_half, fMcJetTree.lambda_1_half,fCentralityWeight);
+	   hResponseJetLambda1_1->Fill(fRecoJetTree.lambda_1_1, fMcJetTree.lambda_1_1,fCentralityWeight);
+	   hResponseJetLambda1_1_5->Fill(fRecoJetTree.lambda_1_1half, fMcJetTree.lambda_1_1half,fCentralityWeight);
+	   hResponseJetLambda1_2->Fill(fRecoJetTree.lambda_1_2, fMcJetTree.lambda_1_2,fCentralityWeight);
+	   hResponseJetLambda1_3->Fill(fRecoJetTree.lambda_1_3, fMcJetTree.lambda_1_3,fCentralityWeight);
+	   hResponseJetMomDisp->Fill(fRecoJetTree.dispersion, fMcJetTree.dispersion,fCentralityWeight);
+	   hResponseJetD0DeltaR->Fill(fRecoJetTree.d0DeltaR, fMcJetTree.d0DeltaR, fCentralityWeight);
+	   hResponseJetD0Pt->Fill(fRecoJetTree.d0pt, fMcJetTree.d0pt, fCentralityWeight);
+	   
+	   
+	   if (centralitybinforefficiency==0) etaRecoTrue00_10->Fill(fRecoJetTree.jeteta, fMcJetTree.jeteta);
+	   if (centralitybinforefficiency==1) etaRecoTrue10_40->Fill(fRecoJetTree.jeteta, fMcJetTree.jeteta);
+	   if (centralitybinforefficiency==2) etaRecoTrue40_80->Fill(fRecoJetTree.jeteta, fMcJetTree.jeteta);
+	   
+	   if (centralitybinforefficiency==0) {
+	   	effJetRec00_10->Fill(true, fMcJetTree.jetpt);
+	   }
+	   else if (centralitybinforefficiency==1) effJetRec10_40->Fill(true, fMcJetTree.jetpt);
+	   else if (centralitybinforefficiency==2) effJetRec40_80->Fill(true, fMcJetTree.jetpt);
+    } else {
+    	   if (centralitybinforefficiency==0) effJetRec00_10->Fill(false, fMcJetTree.jetpt);
+	   else if (centralitybinforefficiency==1) effJetRec10_40->Fill(false, fMcJetTree.jetpt);
+	   else if (centralitybinforefficiency==2) effJetRec40_80->Fill(false, fMcJetTree.jetpt);
     }
+    
+    
   }
   if (fPrintLevel)
     cout << "Filling Tree complete" << endl;
@@ -2874,6 +3292,10 @@ Double_t StHIOverlayAngularities::GetTowerCalibEnergy(Int_t TowerId){
 void StHIOverlayAngularities::FillJet(StJet *jet, StJetTreeStruct &jetTree, const TVector3 &D0)
 {
   jetTree.d0z = (jet->Px() * D0.X() + jet->Py() * D0.Y()) / (jet->Pt() * jet->Pt());
+  
+  
+  
+  jetTree.d0DeltaR = sqrt(pow(D0.Eta()-jet->Eta(),2)+pow(TVector2::Phi_mpi_pi(D0.Phi() - jet->Phi()) ,2));
   jetTree.jetpt = jet->Pt();
   jetTree.jeteta = jet->Eta();
   jetTree.jetphi = jet->Phi();

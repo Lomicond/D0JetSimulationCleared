@@ -1,7 +1,7 @@
-<job  name="HIOverlay" minFilesPerProcess="20" maxFilesPerProcess="20" fileListSyntax="xrootd" simulateSubmission ="false" >
+<job  name="HIOverlay" minFilesPerProcess="6" maxFilesPerProcess="8" fileListSyntax="xrootd" simulateSubmission ="false" >
 	
 <!-- <input URL="catalog:star.bnl.gov?production=P16ij,trgsetupname=AuAu_200_production_2016,filename~st_physics,filetype=daq_reco_picoDst,library=SL20c,runnumber[]17062049-17179012,storage!=hpss" preferStorage="local" singleCopy="true" nFiles="5000" /> -->
-<input URL="filelist:/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/lists/Run2014_lowmid_s.txt" nFiles="1000" />
+<input URL="filelist:/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/lists/Run2014_lowmid_s2.txt" nFiles="5000" />
 <stdout URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/out/$JOBID.out" />
 <stderr URL="file:/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/err/$JOBID.err" />
 
@@ -14,23 +14,16 @@
                                                 
 <command>
 	starver SL22c
-	cons
+
 	setenv FASTJET /gpfs01/star/pwg/lomicond/Ondrej/Jets/Alex_install/install/fastjet-install
-    	set MCFILENAME = "./lists/embedding2014.list"
-    	@ nFile=0
-	
-    while ( $nFile &lt; $INPUTFILECOUNT )
-		date
-        eval set filename = '$INPUTFILE'$nFile
-		echo $filename
-		shuf -n 50 ${MCFILENAME} &gt; ${JOBID}${nFile}.list
-		cp `cat ${JOBID}${nFile}.list` .
-		ls rcf*.root &gt; ${JOBID}${nFile}_MC.list
-		eval set inputmcfilename = ${JOBID}${nFile}_MC.list
-		root4star -l -b -q RunHeavyIonOverlayAngularities.C\(\"$filename\",\"$inputmcfilename\",\"$JOBID$nFile\",10000000,\"$JOBID$nFile\"\) &gt; ./${JOBID}${nFile}.log
-		date
-	    @ nFile++
-	end
+	set MCFILENAME = &quot;./lists/embedding2014.list&quot;
+
+	shuf -n 50 ${MCFILENAME} &gt; ${JOBID}_${JOBINDEX}_MC.list
+	cp `cat ${JOBID}_${JOBINDEX}_MC.list` .
+	ls rcf*.root &gt; ${JOBID}_${JOBINDEX}_MC_Complete.list
+
+	root4star -l -b -q RunHeavyIonOverlayAngularities.C\(\&quot;$FILELIST\&quot;,\&quot;${JOBID}_${JOBINDEX}_MC_Complete.list\&quot;,\&quot;MC_2014_mid_${JOBINDEX}\&quot;,10000000,false\) &gt; MC_2014_mid_${JOBINDEX}.log
+	date
 </command>
 
 <output fromScratch="*jets.root" toURL="/gpfs01/star/pwg/lomicond/Ondrej/Jets/Simulation_D0_Jets_cleared/production/" />

@@ -12,6 +12,7 @@
 #include "TF1.h"
 #include "TH1.h"
 #include "TH2.h"
+#include "TEfficiency.h"
 
 #include "TGraph.h"
 #include "StJetTreeStruct.h"
@@ -361,6 +362,7 @@ public:
     virtual void 	    SetIBSAlpha1(double ALFA_1) {fgAlpha1 = ALFA_1;}
     virtual void 	    SetIBSAlpha2(double ALFA_2) {fgAlpha2 = ALFA_2;}
     virtual void            SetPhiBgModulation(bool PhiBgModulation) {fPhiBgModulation = PhiBgModulation;} 
+    virtual void            SetShapeSubtraction(bool ShapeSubtraction) {fShapeSubtraction = ShapeSubtraction;}
 
 //fJetTracknHitsRatio
 //-----------
@@ -641,6 +643,7 @@ public:
   Double_t fgAlpha1;
   Double_t fgAlpha2;
   Bool_t fPhiBgModulation;
+  Bool_t fShapeSubtraction;
 
   Double_t fJetTowerEtaMin; // min jet tower eta cut
   Double_t fJetTowerEtaMax; // max jet tower eta cut
@@ -660,7 +663,7 @@ public:
   // bad and dead tower list
 
   // histos
-  TH1F *hCentrality;   //!
+  //TH1F *hCentrality;   //!
   TH1F *hMultiplicity; //!
   TH1F *hJetPt;        //!
   TH1F *hJetCorrPt;    //!
@@ -692,10 +695,69 @@ public:
 
   TTree *outputTree;
 
+// Event histograms:
+TH1D* hVtxZ;
+TH2D* hVtxR;
+TH1D* hVzDiff;
+TH1D* hCentrality;
+TH1D* hCentralityW;
+
+//Mc event
+TH2D* hPureMcNeutralEtaPhi;
+TH2D* hMcJetConstMom;
+TH2D* hMcJetConstTheta;
+//TH2D* hMcJetConstMom5GeV;
+
+//Jet constituents:
+TH2D* hJetTracksDedx;
+TH2D* hJetTracksDedxAfterCuts;
+TH1D* hJetTracksPt;
+TH2D* hJetTracksEtaPhi;
+TH1D* hJetTracksNHitsFit;
+TH1D* hJetTracksNHitsRatio;
+TH1D* hJetTracksDCA;
+TH1D* hJetNeutralPt;
+TH2D* hJetNeutralEtaPhi;
+TH2D* hJetNeutralEtBefAftHC;
+TH2D* hJetNeutralECalibBefAft;
+TH1D* hJetConstCharge;
+TH2D* hJetConstRapPhi;
+TH2D* hJetConstRapPhiICS;
+TH2D* hJetConstEtaPhi;
+TH2D* hJetConstEtaPhiICS;
+TH1D* hJetConstPt;
+TH1D* hJetConstPtICS;
+
+TH1D* hJetMcRecoTracksPt;
+TH2D* hJetMcRecoTracksEtaPhi;
+TH1D* hJetMcRecoTracksNHitsFit;
+TH1D* hJetMcRecoTracksNHitsRatio;
+TH1D* hJetMcRecoTracksDCA;
+
+TH1D* hJetMcRecoNeutralPt;
+TH2D* hJetMcRecoNeutralEtaPhi;
+TH2D* hJetMcRecoNeutralEtBefAftHC;
+
+TH1D* hJetMcRecoConstCharge;
+TEfficiency* effJetRec00_10;
+TEfficiency* effJetRec10_40;
+TEfficiency* effJetRec40_80;
+
+TH2D* etaRecoTrue00_10;
+TH2D* etaRecoTrue10_40;
+TH2D* etaRecoTrue40_80;
+//Neutral particles hadronic correction:
+TH1D* hJetHadrCorrNHitsFit;
+TH1D* hJetHadrCorrNHitsRatio;
+TH1D* hJetHadrCorrDcaZ;
+TH2D* hJetHadrCorrEtaVsPt;
+TH1D* hJetHadrCorrE;
+
+
   StJetTreeStruct fMcJetTree;
   StJetTreeStruct fRecoJetTree;
   StJetTreeStruct fMcRecoJetTree;
-
+/*
 TH1D *hRecoJetPt ;   
 TH1D *hMcJetPt;
 TH1D *hMcRecoJetPt;
@@ -706,8 +768,23 @@ TH1D *hRecoJetZ;
 TH2D *hMcD0PtMcRecoD0Pt;
 TH2D *hRecoJetPtMcJetPt;
 TH2D *hRecoJetZMcJetZ;
+*/
 
-TH1D *fractionNeutralToJetPt;
+TH2D *hResponseJetPt;
+TH2D *hResponseJetD0Z;
+TH2D *hResponseJetNConst;
+TH2D *hResponseJetLambda1_0_5;
+TH2D *hResponseJetLambda1_1;
+TH2D *hResponseJetLambda1_1_5;
+TH2D *hResponseJetLambda1_2;
+TH2D *hResponseJetLambda1_3;
+TH2D *hResponseJetMomDisp;
+TH2D *hResponseJetD0DeltaR;
+TH2D *hResponseJetD0Pt;
+
+
+
+TH1D *hFractionNeutralToJetPt;
 
   std::set<Int_t> badTowers;
   std::set<Int_t> deadTowers;

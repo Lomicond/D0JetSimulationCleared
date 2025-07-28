@@ -34,7 +34,7 @@ void LoadMacros();
 // data parameters
 Int_t RunYear = 14;
 // kFALSE when submitting jobs, kTRUE for tests
-bool doTEST = kFALSE; // FIXME double check before submitting!
+//bool doTEST = kTRUE; // FIXME double check before submitting!
 bool dopp = kFALSE;   // FIXME kTRUE for pp data
 
 Double_t ZVtxMin = -30.0;
@@ -47,13 +47,17 @@ const double pi = 1.0 * TMath::Pi();
 
 StChain *chain;
 
+
+#include <ctime> // Pro měření času
+
+
 void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
                                     // char *mcfilename = "/gpfs01/star/pwg/droy1/STAR-Workspace/D0Analysis/AuAuSimFramework/Test3.list",
                                     char *mcfilename = "./lists/test2014.list",
-                                    const Char_t *outputFile = "test", Int_t nEvents = 20000, const Char_t *fOutJobappend = "")
+                                    const Char_t *outputFile = "test", Int_t nEvents = 200000, bool doTEST = kTRUE) ///Zmenit to v xml!!!!
 {
    // if (nEvents > 100)
-     //   nEvents = 1000;
+        //nEvents = 3;
 
     TString out = outputFile;
     out += "_jets.root";
@@ -144,8 +148,8 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     if ((RunYear == mRun14) && doTEST)
     {
         //inputFile = "lists/testPicoDsts2014.list";
-        //inputFile = "lists/test_pico_2014.list";
-        inputFile = "lists/Run2014LowMid_comp.list";
+        inputFile = "lists/test_pico_2014.list";
+        //inputFile = "lists/Run2014LowMid_comp.list";
         
     }
     if ((RunYear == mRun16) && doTEST)
@@ -262,24 +266,36 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     HIOverlayMaker->DoTrackingEfficiency(1.);
 
 
+   //Set alphas and massive for background
+   HIOverlayMaker->SetIBSMass(true);
+   HIOverlayMaker->SetIBSAlpha1(0);
+   HIOverlayMaker->SetIBSAlpha2(0);
+   HIOverlayMaker->SetPhiBgModulation(true);
+
+
     // initialize chain
     chain->Init();
     std::cout << "chain->Init();" << std::endl;
     int total = picoMaker->chain()->GetEntries();
     std::cout << " Total entries = " << total << std::endl;
 
-    nEvents = TMath::Min(total, nEvents);
+    ////nEvents = TMath::Min(total, nEvents);
     std::cout << " Actual entries = " << nEvents << std::endl;
+    
+    std::time_t start_time = std::time(NULL);
+
 
     for (Int_t i = 0; i < nEvents; i++)
     {
         if (doTEST)
         {
+        /*
             if (i % 100 == 0)
             {
                 std::cout << "****************************************** " << std::endl;
                 std::cout << "Working on eventNumber " << i << std::endl;
-            }
+            }*/
+               if(i%200!=0) progres(i,nEvents, start_time);
         }
         else
         {
@@ -302,6 +318,7 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
 
         total++;
     }
+       if(doTEST &&nEntries%200!=0) progres(nEvents,nEvents);
     std::cout << std::endl;
     std::cout << "****************************************** " << std::endl;
     std::cout << "Work done... now its time to close up shop!" << std::endl;
@@ -379,3 +396,35 @@ gSystem->Load("libStPicoEvent");
 void LoadMacros()
 {
 }
+
+void progres(double citatel, double jmenovatel, std::time_t start_time){
+      int Ndilky=50;
+      int proc=floor(citatel/jmenovatel*Ndilky);
+      
+      
+       std::time_t now = std::time(NULL);
+    double elapsed_seconds = difftime(now, start_time);
+    double estimated_total_time = (elapsed_seconds / citatel) * jmenovatel;
+    int remaining_time = static_cast<int>(estimated_total_time - elapsed_seconds);
+      
+         // Převod zbývajícího času na minuty a sekundy
+    int hours = remaining_time / 3600;
+    int minutes = (remaining_time / 60) % 60;
+    int seconds = remaining_time % 60;
+      
+      cout << "\r"<< flush;
+      cout << "  │" << flush;
+      for (int i=1; i<=proc; i++){
+      cout <<"█"<<flush; 
+      }
+      for (int j=proc+1; j<=Ndilky;j++){
+      cout <<  "░"<<flush;
+      }
+      cout << "│ " << flush;
+    if (citatel != jmenovatel) {
+        cout << Form("Completed: %.2f%% | Remaining: %02d:%02d:%02d", citatel / jmenovatel * 100.,hours, minutes, seconds) << flush;
+    } else {
+        cout << Form("\033[1;32m Completed: %.2f%% \033[0m", citatel / jmenovatel * 100.) << "\033[1;32m%\033[0m" << endl;
+    }
+      return;
+    }
