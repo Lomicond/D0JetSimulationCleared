@@ -100,6 +100,7 @@ ClassImp(StHIOverlayAngularities)
   fTracknHitsRatio = 0.52;
   fCentralityScaled = -999.;
   fCentrality = -999.;
+  fCentralityAlt = -999.;
   fCentralityWeight = 0.;
   Bfield = 0.0;
   zVtx = 0.0;
@@ -989,6 +990,18 @@ Int_t StHIOverlayAngularities::Make()
     
 
   fCentrality = centrality;
+
+  fCentralityAlt =        fCentrality==8? 2.5 //0-5%
+  			: fCentrality==7? 7.5 //5-10%
+  			: fCentrality==6? 15  //10-20%
+  			: fCentrality==5? 25  //20-30%
+  			: fCentrality==4? 35  //30-40%
+  			: fCentrality==3? 45  //40-50%
+  			: fCentrality==2? 55  //50-60%
+  			: fCentrality==1? 65  //60-70%
+  			: fCentrality==0? 75  //70-80%
+  			: -999;
+  			
   // ============================ end of CENTRALITY ============================== //
 
     //Is it a good run?
@@ -2896,6 +2909,7 @@ void StHIOverlayAngularities::OutputTreeInit()
 
   // Branches to save event info
   outputTree->Branch("centrality", &fRecoJetTree.centrality, "centrality/F");
+  outputTree->Branch("centralityAlt", &fRecoJetTree.centralityAlt, "centralityAlt/F");
   outputTree->Branch("weightCentrality", &fRecoJetTree.weight, "weightCentrality/F");
   //outputTree->Branch("RefMult", &fRecoJetTree.refmult, "refmult/F");
   outputTree->Branch("gRefMult", &fRecoJetTree.grefmult, "grefmult/F");
@@ -2996,6 +3010,7 @@ void StHIOverlayAngularities::FillTree(const Int_t &numberOfD0Events)
     fMcRecoJetTree.Clear();
 
     fRecoJetTree.centrality = fCentrality;
+    fRecoJetTree.centralityAlt = fCentralityAlt;
     ////fRecoJetTree.weight = mCentMaker->GetWeight();
     fRecoJetTree.weight = fCentralityWeight;
     TVector3 mcPion = fMcD0Information[iMcD0Event].first;

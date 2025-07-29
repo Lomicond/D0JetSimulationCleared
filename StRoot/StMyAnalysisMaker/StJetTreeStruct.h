@@ -23,6 +23,7 @@ struct StJetTreeStruct
     float refmult;
     float grefmult;
     float centrality;
+    float centralityAlt;
     float refcorr2;
     float mcrefmult;
     float weight;
@@ -120,6 +121,7 @@ struct StJetTreeStruct
         refmult = -999;
         grefmult = -999;
         centrality = -999;
+        centralityAlt = -999;
         refcorr2 = -999;
         mcrefmult = -999;
         weight = -999;

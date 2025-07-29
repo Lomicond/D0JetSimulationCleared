@@ -272,6 +272,7 @@ protected:
     // centrality    
     Double_t                fCentralityScaled;       // scaled by 5% centrality 
     Double_t		    fCentrality;
+    Double_t		    fCentralityAlt;
     Double_t		    fCentralityWeight;
     Double_t  		    fRefMult;
     Double_t		    fKgrefMult_uncorr;
