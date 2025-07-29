@@ -243,28 +243,18 @@ void RunHeavyIonOverlayAngularities(const Char_t *inputFile = "",
     HIOverlayMaker->SetMinJetArea(-1); // minimum jet area
     ////HIOverlayMaker->SetJetPhiRange(0, 2.0 * pi); //not used
     HIOverlayMaker->SetJetNeutralPtFraction(0.95);
-    
     HIOverlayMaker->SetJetRad(0.4);        // jet radius
     HIOverlayMaker->SetJetType(kFullJet); // jetType: kFullJet, kChargedJet, kNeutralJet
- 
     HIOverlayMaker->SetJetAlgo(antikt_algorithm); // jetAlgo
-    
-    
     HIOverlayMaker->SetRecombScheme(E_scheme);    // recombination scheme
-
     HIOverlayMaker->SetMinJetPt(0.0);             // 15.0 signal jets
-                                      // max track constituent
-
-
     HIOverlayMaker->SetGhostArea(0.01);                                          // ghost area (Changes: 0.005)
-
     HIOverlayMaker->SetJetEtaRange(-0.6, 0.6);                                    // fiducial eta acceptance
-
-
-
-    HIOverlayMaker->SetPrintLevel(0); //////////!!!!!!!!!!
+    HIOverlayMaker->SetPrintLevel(0); 
     HIOverlayMaker->DoTrackingEfficiency(1.);
 
+   //Strategy for jet background subtraction
+   HIOverlayMaker->SetBgSubtraction(2); //0 - Area based, 1 - ICS, 2 - jet shape
 
    //Set alphas and massive for background
    HIOverlayMaker->SetIBSMass(true);

@@ -41,6 +41,9 @@ struct StJetTreeStruct
     float maxtowerEt;
 
     float jetpt;
+    float jetptcorr;
+    float jetrho;
+    float jetrhom;
     float jetcorrectedpt;
     float jeteta;
     float jetphi;
@@ -128,6 +131,9 @@ struct StJetTreeStruct
         maxtowerEt = -999;
 
         jetpt = -999;
+        jetptcorr = -999;
+        jetrho = -999;
+        jetrhom = -999;
         jetcorrectedpt = -999;
         jeteta = -999;
         jetphi = -999;

@@ -44,6 +44,8 @@ class StFJWrapper
   const std::vector<fastjet::PseudoJet>&  GetInputVectors()    const { return fInputVectors;               }
   const std::vector<fastjet::PseudoJet>&  GetInputGhosts()     const { return fInputGhosts;                }
   const std::vector<fastjet::PseudoJet>&  GetInclusiveJets()   const { return fInclusiveJets;              }
+  Double_t  				  GetJetRho()   	const { return fJetRho;              }
+  Double_t  				  GetJetRhoM()   	const { return fJetRhoM;              }
   const std::vector<fastjet::PseudoJet>&  GetFilteredJets()    const { return fFilteredJets;               }
   std::vector<fastjet::PseudoJet>         GetJetConstituents(UInt_t idx) const;
   std::vector<fastjet::PseudoJet>         GetFilteredJetConstituents(UInt_t idx) const;
@@ -61,19 +63,7 @@ class StFJWrapper
   Double_t                                NSubjettiness(Int_t N, Int_t Algorithm, Double_t Radius, Double_t Beta, Int_t Option=0);
   Double32_t                              NSubjettinessDerivativeSub(Int_t N, Int_t Algorithm, Double_t Radius, Double_t Beta, Double_t JetR, fastjet::PseudoJet jet, Int_t Option=0);
 #ifdef FASTJET_VERSION
-/*
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetMass()        const {return fGenSubtractorInfoJetMass        ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetAngularity()  const {return fGenSubtractorInfoJetAngularity  ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetpTD()         const {return fGenSubtractorInfoJetpTD         ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetCircularity() const {return fGenSubtractorInfoJetCircularity ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetSigma2()      const {return fGenSubtractorInfoJetSigma2      ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetConstituent() const {return fGenSubtractorInfoJetConstituent ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetLeSub()       const {return fGenSubtractorInfoJetLeSub       ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJet1subjettiness_kt()       const {return fGenSubtractorInfoJet1subjettiness_kt ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJet2subjettiness_kt()       const {return fGenSubtractorInfoJet2subjettiness_kt ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJet3subjettiness_kt()       const {return fGenSubtractorInfoJet3subjettiness_kt ; }
-  const std::vector<fastjet::contrib::GenericSubtractorInfo> GetGenSubtractorInfoJetOpeningAngle_kt()       const {return fGenSubtractorInfoJetOpeningAngle_kt ; }
-*/
+
   const std::vector<fastjet::PseudoJet>                      GetConstituentSubtrJets()            const { return fConstituentSubtrJets           ; }
   const std::vector<fastjet::PseudoJet>                      GetGroomedJets()                     const { return fGroomedJets                    ; }
 ////  Int_t CreateGenSub();          // fastjet::contrib::GenericSubtractor
@@ -89,21 +79,8 @@ class StFJWrapper
 
   virtual Int_t Run();
   virtual Int_t Run_Shape();
+  virtual Int_t Run_AreaBase();
   virtual Int_t Filter();
-/*
-  virtual Int_t DoGenericSubtractionJetMass();
-  virtual Int_t DoGenericSubtractionGR(Int_t ijet);
-  virtual Int_t DoGenericSubtractionJetAngularity();
-  virtual Int_t DoGenericSubtractionJetpTD();
-  virtual Int_t DoGenericSubtractionJetCircularity();
-  virtual Int_t DoGenericSubtractionJetSigma2();
-  virtual Int_t DoGenericSubtractionJetConstituent();
-  virtual Int_t DoGenericSubtractionJetLeSub();
-  virtual Int_t DoGenericSubtractionJet1subjettiness_kt();
-  virtual Int_t DoGenericSubtractionJet2subjettiness_kt();
-  virtual Int_t DoGenericSubtractionJet3subjettiness_kt();
-  virtual Int_t DoGenericSubtractionJetOpeningAngle_kt();
-*/
   virtual Int_t DoConstituentSubtraction();
   virtual Int_t DoSoftDrop();
   
@@ -124,13 +101,6 @@ class StFJWrapper
   void SetUseArea4Vector(Bool_t useA4v) { fUseArea4Vector = useA4v;  }
   void SetCentrality(Int_t centrality)  { fCentrality = centrality; }
   void SetCentralityW(Int_t centrality)  { fCentralityWeight = centrality; }
-  //
-  /*
-    , frMax1(0.15)
-  , frMax2(0.20)
-  , fAlpha1(1)
-  , fAlpha2(1)
-  */
   void SetRMax1(double rMax1) {frMax1 = rMax1;}
   void SetRMax2(double rMax2) {frMax2 = rMax2;}
   void SetNIter(double NIter) {fNIter = NIter;}
@@ -141,13 +111,13 @@ class StFJWrapper
   //fBackSub
   void SetBackgroundSub(Bool_t BackSub)  { fBackSub = BackSub; }
   Bool_t GetBackgroundSub() const { return fBackSub; }
-  Double_t GetActualShape() const { return fAngul11; }
+  Double_t GetActualShapeL10half() const { return fAngul10half; }
   Double_t GetActualShapeL11() const { return fAngul11; }
   Double_t GetActualShapeL11half() const { return fAngul11half; }
   Double_t GetActualShapeL12() const { return fAngul12; }
   Double_t GetActualShapeL13() const { return fAngul13; }
-  Double_t GetActualShapeL1half() const { return fAngul1half; }
   Double_t GetActualShapeDisp() const { return fAngulDisp; }
+
 
   void SetPhiModulation(Bool_t PhiModulation) {fPhiModulation = PhiModulation;}
   void SetupAlgorithmfromOpt(const char *option);
@@ -170,6 +140,7 @@ class StFJWrapper
   // void PrintJetDescription();
 
  protected:
+  Double_t fAngul10half;
   Double_t fAngul11;
   Double_t fAngul11half;
   Double_t fAngul12;
@@ -177,6 +148,8 @@ class StFJWrapper
   Double_t fAngul1half;
   Double_t fAngulDisp; 
  
+  Double_t fJetRho;
+  Double_t fJetRhoM;
   TString                                fName;               //!
   TString                                fTitle;              //!
   std::vector<fastjet::PseudoJet>        fInputVectors;       //!
@@ -239,24 +212,9 @@ class StFJWrapper
 #ifdef FASTJET_VERSION
   fastjet::JetMedianBackgroundEstimator   *fBkrdEstimator;    //!
   //from contrib package
-////  fastjet::contrib::GenericSubtractor     *fGenSubtractor;    //!
   fastjet::contrib::ConstituentSubtractor *fConstituentSubtractor;    //!
   fastjet::contrib::SoftDrop              *fSoftDrop;        //!
-/*
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetMass;        //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoGRNum;          //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoGRDen;          //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetAngularity;  //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetpTD;         //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetCircularity; //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetSigma2;      //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetConstituent; //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetLeSub;       //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJet1subjettiness_kt;       //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJet2subjettiness_kt;       //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJet3subjettiness_kt;       //!
-  std::vector<fastjet::contrib::GenericSubtractorInfo> fGenSubtractorInfoJetOpeningAngle_kt;       //!
-*/
+
 #endif
   Bool_t                                   fDoFilterArea;         //!
   Bool_t                                   fLegacyMode;           //!
@@ -295,6 +253,7 @@ StFJWrapper::StFJWrapper(const char *name, const char *title)
     fName              (name)
   , fTitle             (title)
   , fInputVectors      ( )
+  , fAngul10half       (-999)
   , fAngul11           (-999)
   , fAngul11half       (-999)
   , fAngul12           (-999)
@@ -303,6 +262,8 @@ StFJWrapper::StFJWrapper(const char *name, const char *title)
   , fAngulDisp         (-999)
   , fInputGhosts       ( )
   , fInclusiveJets     ( )
+  , fJetRho            (-999)
+  , fJetRhoM           (-999)
   , fFilteredJets      ( )
   , fSubtractedJetsPt  ( )
   , fConstituentSubtrJets ( )
@@ -341,34 +302,9 @@ StFJWrapper::StFJWrapper(const char *name, const char *title)
   , fAlpha2(1)
   , fMassiveTest(kTRUE)
   , fEP_psi2(-999)
-  /*
-  	vector<double> max_distances;
-	max_distances.push_back(0.15);
-	max_distances.push_back(0.20);
-	
-	vector<double> alphas;
-	alphas.push_back(1);
-	alphas.push_back(1);
-  */
 #ifdef FASTJET_VERSION
   , fBkrdEstimator     (0)
-////  , fGenSubtractor     (0)
   , fConstituentSubtractor (0)
-/*
-  , fGenSubtractorInfoJetMass ( )
-  , fGenSubtractorInfoGRNum ( )
-  , fGenSubtractorInfoGRDen ( )
-  , fGenSubtractorInfoJetAngularity ( )
-  , fGenSubtractorInfoJetpTD ( )
-  , fGenSubtractorInfoJetCircularity( )
-  , fGenSubtractorInfoJetSigma2()
-  , fGenSubtractorInfoJetConstituent ( )
-  , fGenSubtractorInfoJetLeSub ( )
-  , fGenSubtractorInfoJet1subjettiness_kt ( )
-  , fGenSubtractorInfoJet2subjettiness_kt ( )
-  , fGenSubtractorInfoJet3subjettiness_kt ( )
-  , fGenSubtractorInfoJetOpeningAngle_kt ( )
-*/
 #endif
   , fDoFilterArea      (false)
   , fLegacyMode        (false)
@@ -680,6 +616,98 @@ void StFJWrapper::GetMedianAndSigma(Double_t &median, Double_t &sigma, Int_t rem
 }
 
 //_________________________________________________________________________________________________
+
+Int_t StFJWrapper::Run_AreaBase(){
+
+Int_t NiterA[4] = {4,3,2,2};
+Double_t R_max1A[4] = {0.05,0.125,0.100,0.150};
+Double_t R_max2A[4] = {0.005,0.005,0.175,0.100};
+Bool_t fMassiveTest = true;
+Bool_t fPhiModulation = true;
+Int_t difiter = 2;
+
+
+
+//////________________Background_estimation_______________
+
+    //Scaling    //v2 settings
+    Double_t v2 = 0.0;
+    //https://journals.aps.org/prc/pdf/10.1103/PhysRevC.77.054901
+    //https://www.hepdata.net/record/ins777954
+    switch (fCentrality) {
+
+    case 0: v2 = 0.0696; break; //70-80%
+    case 1: v2 = 0.0723; break; //60-70%
+    case 2: v2 = 0.0744; break; //50-60%
+    case 3: v2 = 0.074;  break; //40-50%
+    case 4: v2 = 0.0703; break; //30-40%
+    case 5: v2 = 0.0618; break; //20-30%
+    case 6: v2 = 0.0476; break; //10-20%
+    case 7: v2 = 0.0339; break; //5-10%
+    case 8: v2 = 0.0232; break; //0-5%
+ 
+    default: v2 = 0.0; break;
+}
+    
+    Double_t v3 = 0;
+    Double_t v4 = 0;
+    Double_t psi = fEP_psi2;
+    
+    fj::contrib::BackgroundRescalingYPhi rescaling(v2,v3,v4,psi,0.,1.,0.,1.);
+    
+    //y - not used, for RHIC it is particaly flat
+    rescaling.use_rap_term(false);
+    //phi used - but no visible impact
+    rescaling.use_phi_term(true);
+    
+    //--- Background Estimation ---
+    // Define jet algorithm for background estimation
+    fj::JetDefinition jet_def_bkgd(fj::kt_algorithm, fR, fj::E_scheme, fj::Best); 
+    // Define the area for background estimation
+    fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1.2, 1, 0.01));
+    
+    //One hardest jet by default, two for the most central
+    Int_t nJetsRemove = 1;
+    if (fCentrality == 7 || fCentrality == 8) nJetsRemove = 2;
+    
+    //Definition of the selector for background estimation (eta and pt cut + remove the n hardest jets)
+    fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6) * fj::SelectorPtMin(0.01); //Comp. test
+    
+    // Create background estimator using the previously defined selector and jet algorithm
+    fj::JetMedianBackgroundEstimator bkgd_estimator(selector, jet_def_bkgd, area_def_bkgd);
+    
+    if (fBackSub){
+	    //Estimation of the background using only charged tracks
+	    if (fPhiModulation) bkgd_estimator.set_rescaling_class(&rescaling);
+	    bkgd_estimator.set_particles(fInputVectors); 
+	    fJetRho = bkgd_estimator.rho();
+	    fJetRhoM = bkgd_estimator.rho_m(); 
+	    
+
+    }
+    
+//////________________Jet_estimation_______________
+
+     //Inclusive (or track based) jet definition
+     fj::JetDefinition jet_def(fj::antikt_algorithm, fR, fj::E_scheme, fj::Best);
+     
+     //Definition of the area for jet reconstruction
+     fj::AreaDefinition area_def(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1.2, 1, 0.01)); //Comp. test
+    
+     //Definition of the clustering
+     //fj::ClusterSequenceArea clust_seq_hard(fInputVectors, jet_def, area_def);
+     
+     fClustSeq = new fastjet::ClusterSequenceArea(fInputVectors, jet_def, area_def);
+	
+     // Sort the jets by transverse momentum (pt)
+     Double_t ptmin = -0.01;
+     fInclusiveJets.clear();
+     fInclusiveJets = sorted_by_pt(fClustSeq->inclusive_jets(ptmin));
+    
+     return 0;
+
+}
+
 Int_t StFJWrapper::Run()
 {
 //----------------------------------------------------------------
@@ -723,7 +751,7 @@ Int_t difiter = 2;
     //cout << "A" << endl;
 	//--- Background Estimation ---
 	fj::JetDefinition jet_def_bkgd(fj::kt_algorithm, fR, fj::E_scheme, fj::Best); // Define jet algorithm for background estimation
-	fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1., 1, 0.01)); // Define the area for background estimation
+	fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1.2, 1, 0.01)); // Define the area for background estimation
 
 	// Decide how many jets to remove based on centrality
 	Int_t nJetsRemove = 1;
@@ -764,8 +792,7 @@ Int_t difiter = 2;
 	    exit(1);
 	}
 	
-	
-	
+
 	if(NiterA[difiter] > 2){
 	
 		for (Int_t it = 0; it < NiterA[difiter] ; it++){
@@ -851,7 +878,7 @@ Int_t difiter = 2;
 	fj::JetDefinition jet_def(fj::antikt_algorithm, fR, fj::E_scheme, fj::Best);
 
 	// Define area for jet reconstruction
-	fj::AreaDefinition area_def_jet(fj::active_area, fj::GhostedAreaSpec(1., 1, 0.01));
+	fj::AreaDefinition area_def_jet(fj::active_area, fj::GhostedAreaSpec(1.2, 1, 0.01));
 	////fastjet::AreaDefinition area_def_jet = area_def_jet2.with_fixed_seed(seeds);
 
 	// Set particles for background estimator (background estimation for the input particles)
@@ -1042,7 +1069,7 @@ Int_t StFJWrapper::Run_Shape()
 	fj::JetDefinition jet_def(fAlgor, fR, fj::E_scheme, fj::Best);
 
 	// Define area for jet reconstruction
-	fj::AreaDefinition area_def_jet(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1., 1, 0.01));
+	fj::AreaDefinition area_def_jet(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1.2, 1, 0.01));
 	////fastjet::AreaDefinition area_def_jet = area_def_jet2.with_fixed_seed(seeds);
 
 	// Perform jet clustering with the background-subtracted (or original) particles
@@ -1056,20 +1083,26 @@ Int_t StFJWrapper::Run_Shape()
 	//----------------------------------------------------------
 	//--- Background Estimation ---
 	fj::JetDefinition jet_def_bkgd(fj::kt_algorithm, fR, fj::E_scheme, fj::Best); // Define jet algorithm for background estimation
-	fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1., 1, 0.01)); // Define the area for background estimation
+	fj::AreaDefinition area_def_bkgd(fj::active_area_explicit_ghosts, fj::GhostedAreaSpec(1.2, 1, 0.01)); // Define the area for background estimation
 
 	// Decide how many jets to remove based on centrality
 	int nJetsRemove = 1;
 	if (fCentrality == 7 || fCentrality == 8) nJetsRemove = 2;
 
 	// Selector to choose the hardest jets based on centrality and eta
-	fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6);
+	fj::Selector selector = (!fj::SelectorNHardest(nJetsRemove)) * fj::SelectorAbsEtaMax(0.6) * fj::SelectorPtMin(0.01);
 
 	// Create background estimator using the previously defined selector and jet algorithm
 	fj::JetMedianBackgroundEstimator bkgd_estimator(selector, jet_def_bkgd, area_def_bkgd);
+	
+	//Estimation of the background using only charged tracks
+	if (fPhiModulation) bkgd_estimator.set_rescaling_class(&rescaling);
 	bkgd_estimator.set_particles(fInputVectors);
 	
-	if (fPhiModulation) bkgd_estimator.set_rescaling_class(&rescaling);
+	if (fBackSub){
+	   fJetRho = bkgd_estimator.rho();
+	   fJetRhoM = bkgd_estimator.rho_m(); 
+	}
 	//--------------------------------------------------------------
 	
 	fastjet::contrib::GenericSubtractor gensub(&bkgd_estimator);
@@ -1080,29 +1113,20 @@ Int_t StFJWrapper::Run_Shape()
 
 	double jet_R = fR;
 	//kappa,alfa,jet_R
+	Angularity my_angularity_10half(1,0.5,jet_R);
 	Angularity my_angularity_11(1,1,jet_R);
 	Angularity my_angularity_11half(1,1.5,jet_R);
 	Angularity my_angularity_12(1,2,jet_R);
 	Angularity my_angularity_13(1,3,jet_R);
-	Angularity my_angularity_1half(1,0.5,jet_R);
-	Angularity my_angularity_Disp(2,0,jet_R); //ADD TO SQRT!!!
-
+	Angularity my_angularity_Disp(2,0,jet_R);
 	
-	//fastjet::contrib::Angularity shape(1.0);
-	
-
+	fastjet::FunctionOfPseudoJet<double>* shape10half = &my_angularity_10half;
 	fastjet::FunctionOfPseudoJet<double>* shape11 = &my_angularity_11;
 	fastjet::FunctionOfPseudoJet<double>* shape11half = &my_angularity_11half;
 	fastjet::FunctionOfPseudoJet<double>* shape12 = &my_angularity_12;
 	fastjet::FunctionOfPseudoJet<double>* shape13 = &my_angularity_13;
-	fastjet::FunctionOfPseudoJet<double>* shape1half = &my_angularity_1half;
 	fastjet::FunctionOfPseudoJet<double>* shapeDisp = &my_angularity_Disp;
 				
- 	////cout << gensub.description() << endl;
-  	////cout << setprecision(4);
-	
-	////std::cout << "rho = " << bkgd_estimator.rho() << std::endl;
-
 for (unsigned int i = 0; i < fInclusiveJets.size(); i++) {
     const fastjet::PseudoJet &jet = fInclusiveJets[i];
 
@@ -1118,23 +1142,14 @@ for (unsigned int i = 0; i < fInclusiveJets.size(); i++) {
 
     // Pokud je v jetu právě jeden D⁰ meson, provedeme odečet angularity
     if (d0_count == 1) {
-        //double subtracted_shape = gensub(*shape, jet, info);
+        fAngul10half = gensub(*shape10half, jet, info);
         fAngul11 = gensub(*shape11, jet, info);
         fAngul11half = gensub(*shape11half, jet, info);
         fAngul12 = gensub(*shape12, jet, info);
         fAngul13 = gensub(*shape13, jet, info);
-        fAngul1half = gensub(*shape1half, jet, info);
         fAngulDisp = sqrt(gensub(*shapeDisp, jet, info));
-        
-        
-        //double raw_shape = (*shape)(jet); // angularita bez odečtu pozadí
-
-       //// std::cout << "Jet " << subtracted_shape << std::endl;
-       //// std::cout << "Uncorr: " << raw_shape << endl;
-
-    } else {
-       // std::cout << "Jet " << i << " neobsahuje požadovaný počet D0 mesonů, přeskočeno." << std::endl;
-    }
+    } 
+    
 }
 
 

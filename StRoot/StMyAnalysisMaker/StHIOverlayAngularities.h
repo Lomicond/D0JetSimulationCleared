@@ -319,6 +319,7 @@ protected:
     TString                 mOutNameEP;
     TString                 mOutNameQA;
 
+    Int_t 		fBgSubtraction;
     
       //  StRhoParameter         *fRho;//!<!          // event rho
 //----------
@@ -388,6 +389,11 @@ public:
     fTrackingEfficiency = kTRUE;
     fTrackingEfficiencyPercentage = percentage;
   } // percentage of tracks to keep
+  
+  void SetBgSubtraction(Int_t BgSubtraction){
+  //0 - Area based, 1 - ICS, 2 - jet shape
+       fBgSubtraction = BgSubtraction;
+  }
 
   void SetJetAlgo(Int_t a) { fJetAlgo = a; }
   void SetJetType(Int_t t) { fJetType = t; }

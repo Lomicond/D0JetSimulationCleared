@@ -58,14 +58,15 @@ StJet::StJet() : StVParticle(), // FIXME
                  fHasGhost(kFALSE),
                  fGhosts(),
                  fJetConstit(),
-                 fJetShapeCorrAng(-999),
+	      fJetShapeCorrL10half(-999),
 	      fJetShapeCorrL11(-999),
 	      fJetShapeCorrL11half(-999),
  	      fJetShapeCorrL12(-999),
  	      fJetShapeCorrL13(-999),
-	      fJetShapeCorrL1half(-999),
 	      fJetShapeCorrDisp(-999),                  
-                 fJetShapeProperties(0)
+              fJetShapeProperties(0),
+              fJetRho(-999),
+              fJetRhoM(-999)
 {
   fClosestJets[0] = 0;
   fClosestJets[1] = 0;
@@ -108,14 +109,15 @@ StJet::StJet(Double_t px, Double_t py, Double_t pz) : StVParticle(), // FIXME
                                                       fHasGhost(kFALSE),
                                                       fGhosts(),
                                                       fJetConstit(),
-                                                      fJetShapeCorrAng(-999),
+                                                      fJetShapeCorrL10half(-999),
 				   		      fJetShapeCorrL11(-999),
 						      fJetShapeCorrL11half(-999),
 						      fJetShapeCorrL12(-999),
 						      fJetShapeCorrL13(-999),
-						      fJetShapeCorrL1half(-999),
 						      fJetShapeCorrDisp(-999), 
-                                                      fJetShapeProperties(0)
+                                                      fJetShapeProperties(0),
+                                                      fJetRho(-999),
+                                                      fJetRhoM(-999)
 {
   if (fPt != 0)
   {
@@ -164,14 +166,15 @@ StJet::StJet(Double_t pt, Double_t eta, Double_t phi, Double_t m) : StVParticle(
                                                                     fHasGhost(kFALSE),
                                                                     fGhosts(),
                                                                     fJetConstit(),
-                                                                    fJetShapeCorrAng(-999),
+                                                                    fJetShapeCorrL10half(-999),
 								    fJetShapeCorrL11(-999),
 								    fJetShapeCorrL11half(-999),
 								    fJetShapeCorrL12(-999),
 								    fJetShapeCorrL13(-999),
-								    fJetShapeCorrL1half(-999),
 								    fJetShapeCorrDisp(-999), 
-                                                                    fJetShapeProperties(0)
+                                                                    fJetShapeProperties(0),
+                                                                    fJetRho(-999),
+                                                                    fJetRhoM(-999)
 {
   fPhi = TVector2::Phi_0_2pi(fPhi);
 
@@ -213,13 +216,14 @@ StJet::StJet(const StJet &jet) : StVParticle(jet), // FIXME
                                  fHasGhost(jet.fHasGhost),
                                  fGhosts(jet.fGhosts),
                                  fJetConstit(jet.fJetConstit),
-                                 fJetShapeCorrAng(jet.fJetShapeCorrAng),
+                                 fJetShapeCorrL10half(jet.fJetShapeCorrL10half),
                                  fJetShapeCorrL11(jet.fJetShapeCorrL11),
                                  fJetShapeCorrL11half(jet.fJetShapeCorrL11half),
                                  fJetShapeCorrL12(jet.fJetShapeCorrL12),
                                  fJetShapeCorrL13(jet.fJetShapeCorrL13),
-                                 fJetShapeCorrL1half(jet.fJetShapeCorrL1half),
-                                 fJetShapeCorrDisp(jet.fJetShapeCorrDisp),                                                                                                        
+                                 fJetShapeCorrDisp(jet.fJetShapeCorrDisp), 
+                                 fJetRho(jet.fJetRho),
+                                 fJetRhoM(jet.fJetRhoM),
                                  fJetShapeProperties(0)
 {
   // Copy constructor.
@@ -283,12 +287,14 @@ StJet &StJet::operator=(const StJet &jet)
     fHasGhost = jet.fHasGhost;
     fGhosts = jet.fGhosts;
     fJetConstit = jet.fJetConstit;
-    fJetShapeCorrAng = jet.fJetShapeCorrAng;
+    fJetShapeCorrL10half = jet.fJetShapeCorrL10half;
     fJetShapeCorrL11 = jet.fJetShapeCorrL11;
     fJetShapeCorrL11half = jet.fJetShapeCorrL11half;
     fJetShapeCorrL12 = jet.fJetShapeCorrL12; 
     fJetShapeCorrL13 = jet.fJetShapeCorrL13;
     fJetShapeCorrDisp = jet.fJetShapeCorrDisp;
+    fJetRho = jet.fJetRho;
+    fJetRhoM = jet.fJetRhoM;
     if (jet.fJetShapeProperties)
     {
       fJetShapeProperties = new StJetShapeProperties(*(jet.fJetShapeProperties));
@@ -560,9 +566,15 @@ Int_t StJet::GenNumberOfCons(const bool ghost = false, const bool smallPtCut = t
   return counter;
 }
 
-Double_t StJet::GetShapeCorrAngular() const{
+Double_t StJet::GetJetRho() const{
 
-return fJetShapeCorrAng;
+return fJetRho;
+
+}
+
+Double_t StJet::GetJetRhoM() const{
+
+return fJetRhoM;
 
 }
 /*
@@ -839,12 +851,11 @@ void StJet::Clear(Option_t * /*option*/)
   fGhosts.clear();
   fHasGhost = kFALSE;
   fJetConstit.clear();
-  fJetShapeCorrAng = -999;
+  fJetShapeCorrL10half = -999;
   fJetShapeCorrL11 = -999;
   fJetShapeCorrL11half = -999;
   fJetShapeCorrL12 = -999;
   fJetShapeCorrL13 = -999;
-  fJetShapeCorrL1half = -999;
   fJetShapeCorrDisp = -999; 
 }
 
